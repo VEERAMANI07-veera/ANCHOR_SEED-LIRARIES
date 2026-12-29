@@ -3,9 +3,12 @@ import { EVENTS } from "./eventBus.js";
 import { Player } from "../entities/player.js";
 import { OBJECT_TYPES } from "../entities/worldObject.js";
 
+const FIXED_STEP = 1 / CONFIG.TARGET_FPS;
+
 /**
  * Core Game Loop & Simulation Controller.
- * Coordinates Player, Environment, LevelManager, Renderer, and EventBus.
+ * Uses a fixed-timestep accumulator inside requestAnimationFrame for
+ * smooth, deterministic simulation across varying refresh rates.
  */
 export class Game {
   /**
@@ -28,6 +31,7 @@ export class Game {
     this.state = CONFIG.GAME_STATE.MENU;
     this.rafId = null;
     this.lastTime = 0;
+    this._accumulator = 0;
     this.fps = CONFIG.TARGET_FPS;
     this._fpsFrames = 0;
     this._fpsTimer = 0;
@@ -39,11 +43,20 @@ export class Game {
       eventBus: this.eventBus,
     });
 
+    this._onVisibilityChange = () => {
+      if (!document.hidden) {
+        this.lastTime = performance.now();
+        this._accumulator = 0;
+      }
+    };
+
     this._bindEvents();
     this._loop = this._loop.bind(this);
   }
 
   _bindEvents() {
+    document.addEventListener("visibilitychange", this._onVisibilityChange);
+
     this.eventBus.on(EVENTS.OBJECT_INTERACTED, ({ object }) => {
       if (
         object.type === OBJECT_TYPES.PORTAL &&
@@ -64,15 +77,18 @@ export class Game {
     this._resetPlayer();
     this._emitHud();
     this.lastTime = performance.now();
+    this._accumulator = 0;
     this.rafId = requestAnimationFrame(this._loop);
   }
 
-  /** Stop the loop and detach listeners. */
+  /** Stop the loop and detach all listeners. */
   destroy() {
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
     }
+    document.removeEventListener("visibilitychange", this._onVisibilityChange);
+    this.renderer.destroy();
     this.input.destroy();
     this.eventBus.clear();
   }
@@ -80,6 +96,8 @@ export class Game {
   /** Transition to PLAYING state. */
   play() {
     this.state = CONFIG.GAME_STATE.PLAYING;
+    this.lastTime = performance.now();
+    this._accumulator = 0;
     this.eventBus.emit(EVENTS.GAME_STATE_CHANGED, { state: this.state });
     this._emitHud();
   }
@@ -90,6 +108,8 @@ export class Game {
       this.state = CONFIG.GAME_STATE.PAUSED;
     } else if (this.state === CONFIG.GAME_STATE.PAUSED) {
       this.state = CONFIG.GAME_STATE.PLAYING;
+      this.lastTime = performance.now();
+      this._accumulator = 0;
     }
     this.eventBus.emit(EVENTS.GAME_STATE_CHANGED, { state: this.state });
     this._emitHud();
@@ -113,15 +133,19 @@ export class Game {
   }
 
   _loop(now) {
-    const rawDt = (now - this.lastTime) / 1000;
-    const dt = Math.min(rawDt, CONFIG.MAX_DELTA_TIME);
+    const rawDt = Math.max(0, (now - this.lastTime) / 1000);
+    const frameDt = Math.min(rawDt, CONFIG.MAX_DELTA_TIME);
     this.lastTime = now;
 
     this._trackFps(rawDt);
     this._handleGlobalInput();
 
     if (this.state === CONFIG.GAME_STATE.PLAYING) {
-      this._update(dt);
+      this._accumulator += frameDt;
+      while (this._accumulator >= FIXED_STEP) {
+        this._update(FIXED_STEP);
+        this._accumulator -= FIXED_STEP;
+      }
     }
 
     this.renderer.render({
