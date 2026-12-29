@@ -262,9 +262,15 @@ export class Game {
       const anchorPressed =
         this.input.isDown("Space") || this.input.isDown("KeyE");
       if (anchorPressed && !this._anchorLatch) {
-        if (this.resources.spendAnchorEnergy()) {
-          this.anchorSystem.toggleNearest(this.player, this.levels.environment);
-          this._emitHud();
+        if (this.resources.energy >= this.resources.anchorCost) {
+          const result = this.anchorSystem.toggleNearest(
+            this.player,
+            this.levels.environment
+          );
+          if (result) {
+            this.resources.spendAnchorEnergy();
+            this._emitHud();
+          }
         }
       }
       this._anchorLatch = anchorPressed;
