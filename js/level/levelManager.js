@@ -2,6 +2,7 @@ import { CONFIG } from "../core/config.js";
 import { EVENTS } from "../core/eventBus.js";
 import { createSeededRNG } from "../core/seed.js";
 import { OBJECT_TYPES, WorldObject } from "../entities/worldObject.js";
+import { SEED_TYPE_LIST } from "../systems/seedLibrary.js";
 import { Environment } from "../world/environment.js";
 import { LEVEL_DEFINITIONS } from "./levels.js";
 
@@ -40,19 +41,20 @@ export class LevelManager {
     const objects = [];
     const margin = 96;
 
-    // Seeded anchor collectibles
+    // Seeded anchor collectibles (each assigned a botanical seed type)
     for (let i = 0; i < def.anchorCount; i++) {
-      objects.push(
-        new WorldObject({
-          id: `L${def.index}-anchor-${i}`,
-          type: OBJECT_TYPES.ANCHOR,
-          x: rng.int(margin, CONFIG.CANVAS_WIDTH - margin),
-          y: rng.int(margin, CONFIG.CANVAS_HEIGHT - margin),
-          radius: rng.int(12, 18),
-          color: "#58a6ff",
-          solid: false,
-        })
-      );
+      const seedType = rng.pick(SEED_TYPE_LIST);
+      const anchor = new WorldObject({
+        id: `L${def.index}-anchor-${i}`,
+        type: OBJECT_TYPES.ANCHOR,
+        x: rng.int(margin, CONFIG.CANVAS_WIDTH - margin),
+        y: rng.int(margin, CONFIG.CANVAS_HEIGHT - margin),
+        radius: rng.int(12, 18),
+        color: seedType.color,
+        solid: false,
+      });
+      anchor.seedTypeId = seedType.id;
+      objects.push(anchor);
     }
 
     // Seeded solid obstacles

@@ -2,6 +2,7 @@ import { CONFIG } from "./config.js";
 import { EVENTS } from "./eventBus.js";
 import { Player } from "../entities/player.js";
 import { OBJECT_TYPES } from "../entities/worldObject.js";
+import { SEED_TYPE_LIST, SeedLibrary } from "../systems/seedLibrary.js";
 
 const FIXED_STEP = 1 / CONFIG.TARGET_FPS;
 
@@ -36,6 +37,9 @@ export class Game {
     this._fpsFrames = 0;
     this._fpsTimer = 0;
     this._pauseLatch = false;
+    this._seedKeyLatch = new Set();
+
+    this.seedLibrary = new SeedLibrary(this.eventBus);
 
     this.player = new Player({
       x: CONFIG.CANVAS_WIDTH / 2 - CONFIG.PLAYER.SIZE / 2,
@@ -56,6 +60,13 @@ export class Game {
 
   _bindEvents() {
     document.addEventListener("visibilitychange", this._onVisibilityChange);
+
+    this.eventBus.on(EVENTS.OBJECT_COLLECTED, ({ object }) => {
+      if (object.type === OBJECT_TYPES.ANCHOR) {
+        this.seedLibrary.collect(object.seedTypeId || SEED_TYPE_LIST[0].id);
+        this._emitHud();
+      }
+    });
 
     this.eventBus.on(EVENTS.OBJECT_INTERACTED, ({ object }) => {
       if (
@@ -128,7 +139,8 @@ export class Game {
       this.state,
       Math.round(this.fps),
       level ? level.index : 1,
-      level ? level.seed : CONFIG.DEFAULT_SEED
+      level ? level.seed : CONFIG.DEFAULT_SEED,
+      this.seedLibrary.getSummary()
     );
   }
 
@@ -183,6 +195,19 @@ export class Game {
         this.play();
       }
     }
+
+    // Seed selection hotkeys: 1-4 select seed type directly
+    SEED_TYPE_LIST.forEach((seed, idx) => {
+      const code = `Digit${idx + 1}`;
+      const down = this.input.isDown(code);
+      if (down && !this._seedKeyLatch.has(code)) {
+        this._seedKeyLatch.add(code);
+        this.seedLibrary.selectSeed(seed.id);
+        this._emitHud();
+      } else if (!down) {
+        this._seedKeyLatch.delete(code);
+      }
+    });
   }
 
   _update(dt) {

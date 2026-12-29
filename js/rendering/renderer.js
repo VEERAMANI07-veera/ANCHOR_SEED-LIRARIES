@@ -137,13 +137,21 @@ export class Renderer {
 
   _drawAnchor(ctx, node) {
     ctx.save();
-    ctx.fillStyle = "rgba(88, 166, 255, 0.22)";
+    ctx.shadowColor = node.color;
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
     ctx.strokeStyle = node.color;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+
+    // Inner glowing seed core
+    ctx.fillStyle = node.color;
+    ctx.beginPath();
+    ctx.ellipse(node.x, node.y, node.radius * 0.36, node.radius * 0.5, -0.3, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 
