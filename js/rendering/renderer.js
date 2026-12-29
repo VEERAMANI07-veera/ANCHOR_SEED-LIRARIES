@@ -3,7 +3,8 @@ import { OBJECT_TYPES } from "../entities/worldObject.js";
 
 /**
  * Canvas 2D Rendering Pipeline.
- * Stateless consumer that draws the current game snapshot.
+ * Responsive single-screen scaling with devicePixelRatio (HiDPI) resolution.
+ * Logical coordinates always remain CONFIG.CANVAS_WIDTH x CONFIG.CANVAS_HEIGHT.
  */
 export class Renderer {
   /**
@@ -12,12 +13,66 @@ export class Renderer {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
-    this.canvas.width = CONFIG.CANVAS_WIDTH;
-    this.canvas.height = CONFIG.CANVAS_HEIGHT;
+    this.logicalWidth = CONFIG.CANVAS_WIDTH;
+    this.logicalHeight = CONFIG.CANVAS_HEIGHT;
+    this.dpr = 1;
+    this.scale = 1;
+
+    this._onResize = () => this.resize();
+    window.addEventListener("resize", this._onResize);
+
+    if (typeof ResizeObserver !== "undefined" && this.canvas.parentElement) {
+      this._resizeObserver = new ResizeObserver(this._onResize);
+      this._resizeObserver.observe(this.canvas.parentElement);
+    } else {
+      this._resizeObserver = null;
+    }
+
+    this.resize();
   }
 
   /**
-   * Render one frame.
+   * Recompute responsive CSS display size and HiDPI backing-store resolution
+   * while preserving the 16:9 logical aspect ratio inside the viewport.
+   */
+  resize() {
+    const parent = this.canvas.parentElement;
+    const availW = parent ? parent.clientWidth - 24 : window.innerWidth - 24;
+    const availH = parent ? parent.clientHeight - 24 : window.innerHeight - 72;
+
+    const aspect = this.logicalWidth / this.logicalHeight;
+    let displayW = Math.max(1, availW);
+    let displayH = displayW / aspect;
+
+    if (displayH > availH) {
+      displayH = Math.max(1, availH);
+      displayW = displayH * aspect;
+    }
+
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.scale = displayW / this.logicalWidth;
+
+    this.canvas.style.width = `${Math.floor(displayW)}px`;
+    this.canvas.style.height = `${Math.floor(displayH)}px`;
+    this.canvas.width = Math.max(1, Math.floor(displayW * this.dpr));
+    this.canvas.height = Math.max(1, Math.floor(displayH * this.dpr));
+
+    const scaleX = this.canvas.width / this.logicalWidth;
+    const scaleY = this.canvas.height / this.logicalHeight;
+    this.ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+  }
+
+  /** Detach resize listeners and observers. */
+  destroy() {
+    window.removeEventListener("resize", this._onResize);
+    if (this._resizeObserver) {
+      this._resizeObserver.disconnect();
+      this._resizeObserver = null;
+    }
+  }
+
+  /**
+   * Render one frame in logical coordinates.
    * @param {object} snapshot
    * @param {object | null} snapshot.level
    * @param {import("../world/environment.js").Environment | null} snapshot.environment
@@ -25,7 +80,8 @@ export class Renderer {
    */
   render({ environment, player }) {
     const ctx = this.ctx;
-    const { width, height } = this.canvas;
+    const width = this.logicalWidth;
+    const height = this.logicalHeight;
 
     // 1. Background clear
     ctx.fillStyle = environment ? environment.background : "#0a0e14";
