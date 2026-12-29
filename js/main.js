@@ -26,7 +26,7 @@ async function bootstrap() {
   await assets.loadManifest({});
 
   const renderer = new Renderer(canvas);
-  const input = new InputManager();
+  const input = new InputManager(canvas);
   const levels = new LevelManager(CONFIG.DEFAULT_SEED, eventBus);
 
   const game = new Game({

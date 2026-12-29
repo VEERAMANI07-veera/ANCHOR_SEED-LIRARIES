@@ -190,7 +190,13 @@ export class Game {
     if (!environment) return;
 
     environment.update(dt);
-    this.player.update(this.input.getMoveVector(), dt, environment);
+    this.player.update(
+      this.input.getMoveVector(),
+      dt,
+      environment,
+      this.input.pointerTarget,
+      () => this.input.clearPointerTarget()
+    );
     environment.checkInteractions(this.player);
   }
 }
