@@ -6,6 +6,7 @@ import { SEED_TYPE_LIST, SeedLibrary } from "../systems/seedLibrary.js";
 import { AnchorSystem } from "../systems/anchorSystem.js";
 import { SeedMatchingSystem } from "../systems/seedMatching.js";
 import { SoilSystem } from "../systems/soilSystem.js";
+import { ResourceSystem } from "../systems/resourceSystem.js";
 
 const FIXED_STEP = 1 / CONFIG.TARGET_FPS;
 
@@ -48,6 +49,7 @@ export class Game {
     this.anchorSystem = new AnchorSystem(this.eventBus);
     this.seedMatching = new SeedMatchingSystem(this.eventBus);
     this.soilSystem = new SoilSystem();
+    this.resources = new ResourceSystem(this.eventBus);
 
     this.player = new Player({
       x: CONFIG.CANVAS_WIDTH / 2 - CONFIG.PLAYER.SIZE / 2,
@@ -71,9 +73,16 @@ export class Game {
 
     this.eventBus.on(EVENTS.OBJECT_COLLECTED, ({ object }) => {
       if (object.type === OBJECT_TYPES.ANCHOR) {
+        this.resources.addSeed(1);
         this.seedLibrary.collect(object.seedTypeId || SEED_TYPE_LIST[0].id);
         this._emitHud();
       }
+    });
+
+    this.eventBus.on(EVENTS.SEED_MISMATCHED, () => {
+      this.resources.applyPenalty(this.resources.mismatchPenalty);
+      this.player.score = Math.max(0, this.player.score - 5);
+      this._emitHud();
     });
 
     this.eventBus.on(EVENTS.OBJECT_INTERACTED, ({ object }) => {
@@ -142,6 +151,7 @@ export class Game {
     this.anchorSystem.reset();
     this.seedMatching.reset();
     this.soilSystem.reset();
+    this.resources.reset();
   }
 
   _emitHud() {
@@ -151,7 +161,8 @@ export class Game {
       Math.round(this.fps),
       level ? level.index : 1,
       level ? level.seed : CONFIG.DEFAULT_SEED,
-      this.seedLibrary.getSummary()
+      this.seedLibrary.getSummary(),
+      this.resources.getSummary()
     );
   }
 
@@ -213,7 +224,10 @@ export class Game {
       const anchorPressed =
         this.input.isDown("Space") || this.input.isDown("KeyE");
       if (anchorPressed && !this._anchorLatch) {
-        this.anchorSystem.toggleNearest(this.player, this.levels.environment);
+        if (this.resources.spendAnchorEnergy()) {
+          this.anchorSystem.toggleNearest(this.player, this.levels.environment);
+          this._emitHud();
+        }
       }
       this._anchorLatch = anchorPressed;
 
@@ -294,6 +308,7 @@ export class Game {
     this.anchorSystem.update(dt);
     this.seedMatching.update(dt);
     this.soilSystem.update(dt);
+    this.resources.update(dt);
     this.player.update(
       this.input.getMoveVector(),
       dt,

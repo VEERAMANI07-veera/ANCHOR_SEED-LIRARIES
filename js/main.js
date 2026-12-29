@@ -20,6 +20,8 @@ async function bootstrap() {
   const hudSeed = document.getElementById("hud-seed");
   const hudFps = document.getElementById("hud-fps");
   const hudState = document.getElementById("hud-state");
+  const hudEnergy = document.getElementById("hud-energy");
+  const hudCap = document.getElementById("hud-cap");
   const seedBar = document.getElementById("seed-bar");
 
   const eventBus = new EventBus();
@@ -36,11 +38,25 @@ async function bootstrap() {
     levels,
     assets,
     eventBus,
-    onHudUpdate: (state, fps, levelIndex, seed, seedSummary) => {
+    onHudUpdate: (
+      state,
+      fps,
+      levelIndex,
+      seed,
+      seedSummary,
+      resourceSummary
+    ) => {
       hudState.textContent = state;
       hudFps.textContent = String(fps);
       hudLevel.textContent = String(levelIndex);
       hudSeed.textContent = seed;
+
+      if (resourceSummary) {
+        if (hudEnergy) hudEnergy.textContent = `${resourceSummary.energy}`;
+        if (hudCap) {
+          hudCap.textContent = `${resourceSummary.seedsHeld}/${resourceSummary.seedCapacity}`;
+        }
+      }
 
       if (seedBar && seedSummary) {
         seedBar.innerHTML = "";
