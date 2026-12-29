@@ -81,9 +81,19 @@ async function bootstrap() {
         overlaySubtitle.textContent = "Press P or click Resume to continue";
         btnStart.textContent = "Resume";
         overlay.classList.add("visible");
+      } else if (state === CONFIG.GAME_STATE.VICTORY) {
+        overlayTitle.textContent = "VICTORY!";
+        overlaySubtitle.textContent = "All 3 Seed Library levels restored!";
+        btnStart.textContent = "Play Again";
+        overlay.classList.add("visible");
+      } else if (state === CONFIG.GAME_STATE.GAME_OVER) {
+        overlayTitle.textContent = "GAME OVER";
+        overlaySubtitle.textContent = "The Anchor Seed faded — try again!";
+        btnStart.textContent = "Restart";
+        overlay.classList.add("visible");
       } else {
         overlayTitle.textContent = CONFIG.TITLE;
-        overlaySubtitle.textContent = "Phase 2 Architecture Ready";
+        overlaySubtitle.textContent = "Collect all seeds & restore the 3 levels";
         btnStart.textContent = "Start Game";
         overlay.classList.add("visible");
       }

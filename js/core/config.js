@@ -17,5 +17,7 @@ export const CONFIG = Object.freeze({
     MENU: "MENU",
     PLAYING: "PLAYING",
     PAUSED: "PAUSED",
+    VICTORY: "VICTORY",
+    GAME_OVER: "GAME_OVER",
   }),
 });
