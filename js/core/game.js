@@ -9,6 +9,7 @@ import { SoilSystem } from "../systems/soilSystem.js";
 import { ResourceSystem } from "../systems/resourceSystem.js";
 import { HazardSystem } from "../systems/hazards.js";
 import { AudioSystem } from "../systems/audioSystem.js";
+import { ParticleSystem } from "../systems/particleSystem.js";
 
 const FIXED_STEP = 1 / CONFIG.TARGET_FPS;
 
@@ -55,6 +56,7 @@ export class Game {
     this.resources = new ResourceSystem(this.eventBus);
     this.hazardSystem = new HazardSystem();
     this.audio = new AudioSystem();
+    this.particles = new ParticleSystem();
 
     this.player = new Player({
       x: CONFIG.CANVAS_WIDTH / 2 - CONFIG.PLAYER.SIZE / 2,
@@ -79,22 +81,32 @@ export class Game {
     this.eventBus.on(EVENTS.OBJECT_COLLECTED, ({ object }) => {
       if (object.type === OBJECT_TYPES.ANCHOR) {
         this.audio.playSeedCollect();
+        this.particles.burst(object.x, object.y, object.color || "#79c0ff", 16, 110);
         this.resources.addSeed(1);
         this.seedLibrary.collect(object.seedTypeId || SEED_TYPE_LIST[0].id);
         this._emitHud();
       }
     });
 
-    this.eventBus.on(EVENTS.ANCHOR_TOGGLED, ({ pinned }) => {
+    this.eventBus.on(EVENTS.ANCHOR_TOGGLED, ({ object, pinned }) => {
       this.audio.playAnchor(pinned);
+      const ox = object.radius > 0 ? object.x : object.x + object.width / 2;
+      const oy = object.radius > 0 ? object.y : object.y + object.height / 2;
+      this.particles.burst(ox, oy, pinned ? "#ffd33d" : "#79c0ff", 12, 85);
     });
 
-    this.eventBus.on(EVENTS.SEED_MATCHED, () => {
+    this.eventBus.on(EVENTS.SEED_MATCHED, ({ plot, seed }) => {
       this.audio.playMatch(true);
+      if (plot) {
+        this.particles.soilTransform(plot.x + plot.width / 2, plot.y, seed ? seed.color : "#3fb950", 18);
+      }
     });
 
-    this.eventBus.on(EVENTS.SEED_MISMATCHED, () => {
+    this.eventBus.on(EVENTS.SEED_MISMATCHED, ({ plot }) => {
       this.audio.playMatch(false);
+      if (plot) {
+        this.particles.burst(plot.x + plot.width / 2, plot.y, "#f85149", 10, 70);
+      }
       this.resources.applyPenalty(this.resources.mismatchPenalty);
       this.player.score = Math.max(0, this.player.score - 5);
       this._emitHud();
@@ -198,6 +210,7 @@ export class Game {
     this.seedMatching.reset();
     this.soilSystem.reset();
     this.resources.reset();
+    this.particles.triggerTransition();
   }
 
   /** Select and load an unlocked level directly. */
@@ -253,6 +266,7 @@ export class Game {
       seedMatching: this.seedMatching,
       soilSystem: this.soilSystem,
       hazardSystem: this.hazardSystem,
+      particles: this.particles,
       state: this.state,
       fps: this.fps,
       time: now / 1000,
@@ -380,6 +394,7 @@ export class Game {
     this.soilSystem.update(dt);
     this.resources.update(dt);
     this.hazardSystem.update(dt, this.player);
+    this.particles.update(dt);
     this.player.update(
       this.input.getMoveVector(),
       dt,

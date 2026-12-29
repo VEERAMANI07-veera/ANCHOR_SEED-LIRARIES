@@ -91,6 +91,7 @@ export class Renderer {
     seedMatching = null,
     soilSystem = null,
     hazardSystem = null,
+    particles = null,
     time = 0,
   }) {
     const ctx = this.ctx;
@@ -152,6 +153,11 @@ export class Renderer {
       this._drawMatchFeedback(ctx, seedMatching);
     }
 
+    // 6.5 Particles & screen fade transition (Phase 21)
+    if (particles) {
+      this._drawParticles(ctx, particles);
+    }
+
     // 7. Compact level objective banner
     if (level && level.objective) {
       this._drawObjectiveBanner(ctx, level);
@@ -175,6 +181,25 @@ export class Renderer {
 
     ctx.fillStyle = "#e6edf3";
     ctx.fillText(text, this.logicalWidth / 2, 26);
+    ctx.restore();
+  }
+
+  _drawParticles(ctx, particleSystem) {
+    ctx.save();
+    for (const p of particleSystem.particles) {
+      const alpha = Math.max(0, 1 - p.life / p.maxLife);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (particleSystem.transitionAlpha > 0) {
+      ctx.globalAlpha = particleSystem.transitionAlpha;
+      ctx.fillStyle = "#0a0e14";
+      ctx.fillRect(0, 0, this.logicalWidth, this.logicalHeight);
+    }
     ctx.restore();
   }
 
