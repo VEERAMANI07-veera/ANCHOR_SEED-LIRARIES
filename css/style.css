@@ -108,6 +108,36 @@ body {
   border-radius: 50%;
 }
 
+/* Level Progression Selector */
+.level-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+}
+
+.level-chip {
+  padding: 2px 7px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  background: rgba(13, 17, 23, 0.7);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.level-chip.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(88, 166, 255, 0.14);
+}
+
+.level-chip:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 /* Canvas Viewport */
 #viewport {
   position: relative;
