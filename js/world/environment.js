@@ -2,6 +2,7 @@ import { CONFIG } from "../core/config.js";
 import { EVENTS } from "../core/eventBus.js";
 import { clamp, intersectsAABB, intersectsCircleRect } from "../core/utils.js";
 import { OBJECT_TYPES } from "../entities/worldObject.js";
+import { SceneTransformSystem } from "../systems/sceneTransform.js";
 
 /**
  * Environment — manages world boundaries, background theme, obstacles,
@@ -34,26 +35,21 @@ export class Environment {
     this.speedModifier = speedModifier;
     this.objects = objects;
     this.eventBus = eventBus;
-    this.shiftTime = 0;
-    this.shiftOffset = 0;
+    this.transform = new SceneTransformSystem(this.width, this.height);
 
     for (const obj of this.objects) {
       if (obj.baseX === undefined) obj.baseX = obj.x;
+      if (obj.baseY === undefined) obj.baseY = obj.y;
       if (obj.pinned === undefined) obj.pinned = false;
     }
   }
 
-  /** Advance ambient scene shift and all active unpinned world objects. */
+  /** Advance scene transformation (shift, rotation, repositioning) and objects. */
   update(dt) {
-    this.shiftTime += dt;
-    this.shiftOffset = Math.sin(this.shiftTime * 0.9) * 18;
+    this.transform.update(this.objects, dt);
 
     for (const obj of this.objects) {
-      if (!obj.active) continue;
-      if (!obj.pinned && obj.type !== OBJECT_TYPES.PORTAL) {
-        obj.x = obj.baseX + this.shiftOffset;
-      }
-      obj.update(dt);
+      if (obj.active) obj.update(dt);
     }
   }
 
