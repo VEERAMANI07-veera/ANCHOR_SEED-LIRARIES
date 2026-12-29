@@ -1,4 +1,5 @@
 import { CONFIG } from "./core/config.js";
+import { EventBus } from "./core/eventBus.js";
 import { Game } from "./core/game.js";
 import { Renderer } from "./rendering/renderer.js";
 import { InputManager } from "./input/input.js";
@@ -6,7 +7,7 @@ import { LevelManager } from "./level/levelManager.js";
 import { AssetManager } from "./assets/assetManager.js";
 
 /**
- * Application Bootstrap — wires all separated modules together.
+ * Application Bootstrap — wires all separated modules together via EventBus.
  */
 async function bootstrap() {
   const canvas = document.getElementById("game-canvas");
@@ -20,18 +21,20 @@ async function bootstrap() {
   const hudFps = document.getElementById("hud-fps");
   const hudState = document.getElementById("hud-state");
 
+  const eventBus = new EventBus();
   const assets = new AssetManager();
   await assets.loadManifest({});
 
   const renderer = new Renderer(canvas);
   const input = new InputManager();
-  const levels = new LevelManager(CONFIG.DEFAULT_SEED);
+  const levels = new LevelManager(CONFIG.DEFAULT_SEED, eventBus);
 
   const game = new Game({
     renderer,
     input,
     levels,
     assets,
+    eventBus,
     onHudUpdate: (state, fps, levelIndex, seed) => {
       hudState.textContent = state;
       hudFps.textContent = String(fps);
@@ -47,7 +50,7 @@ async function bootstrap() {
         overlay.classList.add("visible");
       } else {
         overlayTitle.textContent = CONFIG.TITLE;
-        overlaySubtitle.textContent = "Phase 1 Project Initialized";
+        overlaySubtitle.textContent = "Phase 2 Architecture Ready";
         btnStart.textContent = "Start Game";
         overlay.classList.add("visible");
       }
