@@ -52,11 +52,38 @@
 
       <div id="overlay" class="overlay visible" role="dialog" aria-live="polite">
         <div class="overlay-card">
-          <h1 id="overlay-title">ANCHOR SEED</h1>
+          <h1 id="overlay-title" class="menu-title">ANCHOR SEED</h1>
           <p id="overlay-subtitle">Collect all seeds &amp; restore the 3 levels</p>
           <div id="overlay-stats" class="overlay-stats hidden" aria-label="Results Summary"></div>
+
+          <!-- Level Selection Sub-Panel -->
+          <div id="menu-levels" class="menu-panel hidden" aria-label="Level Selection">
+            <div id="menu-level-buttons" class="menu-level-buttons"></div>
+            <button id="btn-levels-back" type="button" class="btn-secondary">Back</button>
+          </div>
+
+          <!-- Settings Sub-Panel -->
+          <div id="menu-settings" class="menu-panel hidden" aria-label="Settings">
+            <label class="setting-row">
+              <span>Show Grid Overlay</span>
+              <input id="toggle-grid" type="checkbox" checked />
+            </label>
+            <label class="setting-row">
+              <span>Sound Effects</span>
+              <input id="toggle-sound" type="checkbox" checked />
+            </label>
+            <button id="btn-reset-progress" type="button" class="btn-secondary">Reset Progress</button>
+            <button id="btn-settings-back" type="button" class="btn-secondary">Back</button>
+          </div>
+
           <p class="overlay-hint">Press <strong>Enter</strong> to Start &bull; <strong>WASD / Click</strong> to Move &bull; <strong>Space / E</strong> Pin &bull; <strong>F</strong> Interact / Match &bull; <strong>P</strong> Pause</p>
-          <button id="btn-start" type="button">Start Game</button>
+
+          <div id="menu-actions" class="menu-actions">
+            <button id="btn-start" type="button">Play</button>
+            <button id="btn-levels" type="button" class="btn-secondary">Levels</button>
+            <button id="btn-settings" type="button" class="btn-secondary">Settings</button>
+            <button id="btn-main-menu" type="button" class="btn-secondary hidden">Main Menu</button>
+          </div>
         </div>
       </div>
     </main>
