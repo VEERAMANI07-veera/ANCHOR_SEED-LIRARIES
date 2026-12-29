@@ -74,4 +74,5 @@ export const EVENTS = Object.freeze({
   ANCHOR_TOGGLED: "anchor:toggled",
   SEED_MATCHED: "seed:matched",
   SEED_MISMATCHED: "seed:mismatched",
+  RESOURCE_UPDATED: "resource:updated",
 });

@@ -8,6 +8,9 @@ export const OBJECT_TYPES = Object.freeze({
   ANCHOR: "anchor",
   OBSTACLE: "obstacle",
   PORTAL: "portal",
+  BLOCK: "block",
+  CONTAINER: "container",
+  SWITCH: "switch",
 });
 
 /**

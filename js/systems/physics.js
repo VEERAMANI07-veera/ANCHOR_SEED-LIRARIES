@@ -64,9 +64,23 @@ export class PhysicsSystem {
       const minY = Math.min(overlapTop, overlapBottom);
 
       if (minX < minY) {
-        player.x += overlapLeft < overlapRight ? -overlapLeft : overlapRight;
+        const pushX = overlapLeft < overlapRight ? -overlapLeft : overlapRight;
+        if (obj.type === OBJECT_TYPES.BLOCK && !obj.pinned) {
+          obj.x -= pushX;
+          obj.baseX = obj.x;
+          this.clampRectToBounds(obj, obj.width, obj.height);
+        } else {
+          player.x += pushX;
+        }
       } else {
-        player.y += overlapTop < overlapBottom ? -overlapTop : overlapBottom;
+        const pushY = overlapTop < overlapBottom ? -overlapTop : overlapBottom;
+        if (obj.type === OBJECT_TYPES.BLOCK && !obj.pinned) {
+          obj.y -= pushY;
+          obj.baseY = obj.y;
+          this.clampRectToBounds(obj, obj.width, obj.height);
+        } else {
+          player.y += pushY;
+        }
       }
     }
 

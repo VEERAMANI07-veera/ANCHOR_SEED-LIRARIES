@@ -6,6 +6,7 @@ import { SEED_TYPE_LIST, SeedLibrary } from "../systems/seedLibrary.js";
 import { AnchorSystem } from "../systems/anchorSystem.js";
 import { SeedMatchingSystem } from "../systems/seedMatching.js";
 import { SoilSystem } from "../systems/soilSystem.js";
+import { ResourceSystem } from "../systems/resourceSystem.js";
 
 const FIXED_STEP = 1 / CONFIG.TARGET_FPS;
 
@@ -48,6 +49,7 @@ export class Game {
     this.anchorSystem = new AnchorSystem(this.eventBus);
     this.seedMatching = new SeedMatchingSystem(this.eventBus);
     this.soilSystem = new SoilSystem();
+    this.resources = new ResourceSystem(this.eventBus);
 
     this.player = new Player({
       x: CONFIG.CANVAS_WIDTH / 2 - CONFIG.PLAYER.SIZE / 2,
@@ -71,9 +73,16 @@ export class Game {
 
     this.eventBus.on(EVENTS.OBJECT_COLLECTED, ({ object }) => {
       if (object.type === OBJECT_TYPES.ANCHOR) {
+        this.resources.addSeed(1);
         this.seedLibrary.collect(object.seedTypeId || SEED_TYPE_LIST[0].id);
         this._emitHud();
       }
+    });
+
+    this.eventBus.on(EVENTS.SEED_MISMATCHED, () => {
+      this.resources.applyPenalty(this.resources.mismatchPenalty);
+      this.player.score = Math.max(0, this.player.score - 5);
+      this._emitHud();
     });
 
     this.eventBus.on(EVENTS.OBJECT_INTERACTED, ({ object }) => {
@@ -142,6 +151,7 @@ export class Game {
     this.anchorSystem.reset();
     this.seedMatching.reset();
     this.soilSystem.reset();
+    this.resources.reset();
   }
 
   _emitHud() {
@@ -151,7 +161,8 @@ export class Game {
       Math.round(this.fps),
       level ? level.index : 1,
       level ? level.seed : CONFIG.DEFAULT_SEED,
-      this.seedLibrary.getSummary()
+      this.seedLibrary.getSummary(),
+      this.resources.getSummary()
     );
   }
 
@@ -213,18 +224,24 @@ export class Game {
       const anchorPressed =
         this.input.isDown("Space") || this.input.isDown("KeyE");
       if (anchorPressed && !this._anchorLatch) {
-        this.anchorSystem.toggleNearest(this.player, this.levels.environment);
+        if (this.resources.spendAnchorEnergy()) {
+          this.anchorSystem.toggleNearest(this.player, this.levels.environment);
+          this._emitHud();
+        }
       }
       this._anchorLatch = anchorPressed;
 
-      // Seed matching: F attempts to plant/match selected seed in nearest soil plot
+      // Interact with nearest container/switch OR match seed in nearest soil plot: F
       const matchPressed = this.input.isDown("KeyF");
       if (matchPressed && !this._matchLatch) {
-        this.seedMatching.tryMatch(
-          this.player,
-          this.seedLibrary.selectedSeed,
-          this.soilSystem
-        );
+        const interacted = this._tryInteractWorldObject();
+        if (!interacted) {
+          this.seedMatching.tryMatch(
+            this.player,
+            this.seedLibrary.selectedSeed,
+            this.soilSystem
+          );
+        }
       }
       this._matchLatch = matchPressed;
     }
@@ -243,6 +260,46 @@ export class Game {
     });
   }
 
+  _tryInteractWorldObject() {
+    const environment = this.levels.environment;
+    if (!environment) return false;
+    const pc = this.player.getCenter();
+
+    for (const obj of environment.objects) {
+      if (!obj.active) continue;
+      if (
+        obj.type !== OBJECT_TYPES.CONTAINER &&
+        obj.type !== OBJECT_TYPES.SWITCH
+      ) {
+        continue;
+      }
+      const ox = obj.x + obj.width / 2;
+      const oy = obj.y + obj.height / 2;
+      if (Math.hypot(pc.x - ox, pc.y - oy) > 64) continue;
+
+      if (obj.type === OBJECT_TYPES.CONTAINER && !obj.opened) {
+        obj.opened = true;
+        this.seedLibrary.collect(this.seedLibrary.selectedSeedId);
+        this.eventBus.emit(EVENTS.OBJECT_INTERACTED, {
+          object: obj,
+          player: this.player,
+        });
+        this._emitHud();
+        return true;
+      }
+
+      if (obj.type === OBJECT_TYPES.SWITCH) {
+        obj.pressed = !obj.pressed;
+        this.eventBus.emit(EVENTS.OBJECT_INTERACTED, {
+          object: obj,
+          player: this.player,
+        });
+        return true;
+      }
+    }
+    return false;
+  }
+
   _update(dt) {
     const environment = this.levels.environment;
     if (!environment) return;
@@ -251,6 +308,7 @@ export class Game {
     this.anchorSystem.update(dt);
     this.seedMatching.update(dt);
     this.soilSystem.update(dt);
+    this.resources.update(dt);
     this.player.update(
       this.input.getMoveVector(),
       dt,
