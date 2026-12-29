@@ -154,6 +154,7 @@ export class Game {
       player: this.player,
       state: this.state,
       fps: this.fps,
+      time: now / 1000,
     });
 
     this.rafId = requestAnimationFrame(this._loop);
