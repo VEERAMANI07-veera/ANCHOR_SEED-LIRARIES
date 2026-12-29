@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anchor Seed — Game Project</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <header id="hud" aria-label="Game Heads-Up Display">
+      <div class="hud-group">
+        <span class="hud-label">LEVEL</span>
+        <span id="hud-level" class="hud-value">1</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">SEED</span>
+        <span id="hud-seed" class="hud-value">ANCHOR-001</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">FPS</span>
+        <span id="hud-fps" class="hud-value">60</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">STATE</span>
+        <span id="hud-state" class="hud-value">INIT</span>
+      </div>
+    </header>
+
+    <main id="viewport">
+      <canvas id="game-canvas" width="960" height="540" aria-label="Game Canvas"></canvas>
+
+      <div id="overlay" class="overlay visible" role="dialog" aria-live="polite">
+        <div class="overlay-card">
+          <h1 id="overlay-title">ANCHOR SEED</h1>
+          <p id="overlay-subtitle">Phase 1 Project Initialized</p>
+          <p class="overlay-hint">Press <strong>Enter</strong> or <strong>Space</strong> to Start &bull; <strong>WASD / Arrows</strong> to Move &bull; <strong>P</strong> to Pause</p>
+          <button id="btn-start" type="button">Start Game</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

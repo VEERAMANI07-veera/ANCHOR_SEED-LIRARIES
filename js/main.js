@@ -1,0 +1,63 @@
+import { CONFIG } from "./core/config.js";
+import { Game } from "./core/game.js";
+import { Renderer } from "./rendering/renderer.js";
+import { InputManager } from "./input/input.js";
+import { LevelManager } from "./level/levelManager.js";
+import { AssetManager } from "./assets/assetManager.js";
+
+/**
+ * Application Bootstrap — wires all separated modules together.
+ */
+async function bootstrap() {
+  const canvas = document.getElementById("game-canvas");
+  const overlay = document.getElementById("overlay");
+  const overlayTitle = document.getElementById("overlay-title");
+  const overlaySubtitle = document.getElementById("overlay-subtitle");
+  const btnStart = document.getElementById("btn-start");
+
+  const hudLevel = document.getElementById("hud-level");
+  const hudSeed = document.getElementById("hud-seed");
+  const hudFps = document.getElementById("hud-fps");
+  const hudState = document.getElementById("hud-state");
+
+  const assets = new AssetManager();
+  await assets.loadManifest({});
+
+  const renderer = new Renderer(canvas);
+  const input = new InputManager();
+  const levels = new LevelManager(CONFIG.DEFAULT_SEED);
+
+  const game = new Game({
+    renderer,
+    input,
+    levels,
+    assets,
+    onHudUpdate: (state, fps, levelIndex, seed) => {
+      hudState.textContent = state;
+      hudFps.textContent = String(fps);
+      hudLevel.textContent = String(levelIndex);
+      hudSeed.textContent = seed;
+
+      if (state === CONFIG.GAME_STATE.PLAYING) {
+        overlay.classList.remove("visible");
+      } else if (state === CONFIG.GAME_STATE.PAUSED) {
+        overlayTitle.textContent = "PAUSED";
+        overlaySubtitle.textContent = "Press P or click Resume to continue";
+        btnStart.textContent = "Resume";
+        overlay.classList.add("visible");
+      } else {
+        overlayTitle.textContent = CONFIG.TITLE;
+        overlaySubtitle.textContent = "Phase 1 Project Initialized";
+        btnStart.textContent = "Start Game";
+        overlay.classList.add("visible");
+      }
+    },
+  });
+
+  btnStart.addEventListener("click", () => game.play());
+  game.start();
+}
+
+bootstrap().catch((err) => {
+  console.error("Failed to initialize game:", err);
+});
