@@ -93,7 +93,7 @@ export class SeedMatchingSystem {
    * @param {import("../entities/player.js").Player} player
    * @param {{ id: string, name: string, color: string }} selectedSeed
    */
-  tryMatch(player, selectedSeed) {
+  tryMatch(player, selectedSeed, soilSystem = null) {
     if (!selectedSeed) return null;
     const center = player.getCenter();
 
@@ -111,13 +111,18 @@ export class SeedMatchingSystem {
 
     if (!nearest) return null;
 
-    const ok = isSeedCompatible(selectedSeed.id, nearest);
+    const compatible = isSeedCompatible(selectedSeed.id, nearest);
+    const soilCheck = soilSystem
+      ? soilSystem.evaluateSeed(selectedSeed.id, nearest.id)
+      : { suitable: true, reasons: [] };
+    const ok = compatible && soilCheck.suitable;
     const fx = nearest.x + nearest.width / 2;
     const fy = nearest.y - 12;
 
     if (ok) {
       this.matches += 1;
       this.planted.set(nearest.id, selectedSeed.color);
+      if (soilSystem) soilSystem.consumeFertility(nearest.id, 10);
       this.feedbacks.push({
         x: fx,
         y: fy,
@@ -133,10 +138,13 @@ export class SeedMatchingSystem {
       });
     } else {
       this.mismatches += 1;
+      const reasonText = compatible && soilCheck.reasons.length
+        ? `BAD ${soilCheck.reasons[0]}`
+        : `WRONG SOIL`;
       this.feedbacks.push({
         x: fx,
         y: fy,
-        text: `WRONG SOIL`,
+        text: reasonText,
         color: "#f85149",
         life: 0,
         maxLife: 1.4,

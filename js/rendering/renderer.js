@@ -89,6 +89,7 @@ export class Renderer {
     player,
     anchorSystem = null,
     seedMatching = null,
+    soilSystem = null,
     time = 0,
   }) {
     const ctx = this.ctx;
@@ -104,9 +105,9 @@ export class Renderer {
       : "rgba(48, 54, 61, 0.22)";
     this._drawGrid(ctx, width, height, 48, gridColor);
 
-    // 2.5 Soil compatibility plots (Phase 9)
+    // 2.5 Soil compatibility plots + live moisture/temp/fertility gauges
     if (seedMatching) {
-      this._drawSoilPlots(ctx, seedMatching);
+      this._drawSoilPlots(ctx, seedMatching, soilSystem);
     }
 
     // 3. World objects (obstacles, anchors, portal)
@@ -157,7 +158,7 @@ export class Renderer {
     ctx.restore();
   }
 
-  _drawSoilPlots(ctx, seedMatching) {
+  _drawSoilPlots(ctx, seedMatching, soilSystem = null) {
     ctx.save();
     ctx.font = 'bold 11px "Cascadia Code", Consolas, monospace';
     ctx.textAlign = "center";
@@ -174,7 +175,25 @@ export class Renderer {
       ctx.stroke();
 
       ctx.fillStyle = plot.color;
-      ctx.fillText(plot.label, plot.x + plot.width / 2, plot.y + 22);
+      ctx.fillText(plot.label, plot.x + plot.width / 2, plot.y + 18);
+
+      // Mini moisture / temperature / fertility bars
+      const soil = soilSystem ? soilSystem.getState(plot.id) : null;
+      if (soil) {
+        const bx = plot.x + 8;
+        const bw = plot.width - 16;
+        const bars = [
+          { y: plot.y + 23, pct: soil.moisture / 100, color: "#58a6ff" },
+          { y: plot.y + 27, pct: soil.temperature / 45, color: "#d29922" },
+          { y: plot.y + 31, pct: soil.fertility / 100, color: "#3fb950" },
+        ];
+        for (const bar of bars) {
+          ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+          ctx.fillRect(bx, bar.y, bw, 2.5);
+          ctx.fillStyle = bar.color;
+          ctx.fillRect(bx, bar.y, bw * Math.max(0, Math.min(1, bar.pct)), 2.5);
+        }
+      }
 
       // Show a small glowing sprout when successfully matched
       if (plantedColor) {
