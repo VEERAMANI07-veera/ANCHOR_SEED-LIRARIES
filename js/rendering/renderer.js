@@ -151,6 +151,31 @@ export class Renderer {
     if (seedMatching) {
       this._drawMatchFeedback(ctx, seedMatching);
     }
+
+    // 7. Compact level objective banner
+    if (level && level.objective) {
+      this._drawObjectiveBanner(ctx, level);
+    }
+  }
+
+  _drawObjectiveBanner(ctx, level) {
+    ctx.save();
+    ctx.font = '12px "Cascadia Code", Consolas, monospace';
+    ctx.textAlign = "center";
+    const text = `LVL ${level.index}: ${level.name} — ${level.objective}`;
+    const w = Math.min(this.logicalWidth - 40, ctx.measureText(text).width + 28);
+    const x = (this.logicalWidth - w) / 2;
+    ctx.fillStyle = "rgba(13, 17, 23, 0.72)";
+    ctx.strokeStyle = "rgba(88, 166, 255, 0.35)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(x, 10, w, 24, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#e6edf3";
+    ctx.fillText(text, this.logicalWidth / 2, 26);
+    ctx.restore();
   }
 
   _drawGrid(ctx, width, height, step, color) {

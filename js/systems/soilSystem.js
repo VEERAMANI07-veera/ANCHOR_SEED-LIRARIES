@@ -44,9 +44,15 @@ const INITIAL_SOIL_PROFILES = Object.freeze({
 export class SoilSystem {
   constructor() {
     this.time = 0;
+    this.volatility = 1.0;
     /** @type {Map<string, { id: string, type: string, moisture: number, temperature: number, fertility: number, base: object }>} */
     this.states = new Map();
     this.reset();
+  }
+
+  /** Set soil drift speed multiplier for the current level. */
+  setVolatility(volatility = 1.0) {
+    this.volatility = volatility;
   }
 
   /** Reset all soil plots to their baseline conditions. */
@@ -70,7 +76,7 @@ export class SoilSystem {
    * @param {number} dt
    */
   update(dt) {
-    this.time += dt;
+    this.time += dt * this.volatility;
     let idx = 0;
     for (const state of this.states.values()) {
       const phase = idx * 1.4;
