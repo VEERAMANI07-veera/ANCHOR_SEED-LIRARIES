@@ -101,6 +101,7 @@ export class Game {
         this.levels.environment.getRemainingAnchors() === 0
       ) {
         const completedIndex = this.levels.currentLevel.index;
+        this.levels.unlockNextLevel(completedIndex);
         this.eventBus.emit(EVENTS.LEVEL_COMPLETED, { index: completedIndex });
         if (completedIndex >= this.levels.totalLevels) {
           this.state = CONFIG.GAME_STATE.VICTORY;
@@ -180,6 +181,15 @@ export class Game {
     this.resources.reset();
   }
 
+  /** Select and load an unlocked level directly. */
+  selectLevel(index) {
+    const loaded = this.levels.selectLevel(index);
+    if (!loaded) return false;
+    this._resetPlayer();
+    this._emitHud();
+    return true;
+  }
+
   _emitHud() {
     const level = this.levels.currentLevel;
     this.onHudUpdate(
@@ -188,7 +198,8 @@ export class Game {
       level ? level.index : 1,
       level ? level.seed : CONFIG.DEFAULT_SEED,
       this.seedLibrary.getSummary(),
-      this.resources.getSummary()
+      this.resources.getSummary(),
+      this.levels.getProgress()
     );
   }
 

@@ -22,6 +22,7 @@ async function bootstrap() {
   const hudState = document.getElementById("hud-state");
   const hudEnergy = document.getElementById("hud-energy");
   const hudCap = document.getElementById("hud-cap");
+  const levelBar = document.getElementById("level-bar");
   const seedBar = document.getElementById("seed-bar");
 
   const eventBus = new EventBus();
@@ -44,12 +45,30 @@ async function bootstrap() {
       levelIndex,
       seed,
       seedSummary,
-      resourceSummary
+      resourceSummary,
+      levelProgress
     ) => {
       hudState.textContent = state;
       hudFps.textContent = String(fps);
       hudLevel.textContent = String(levelIndex);
       hudSeed.textContent = seed;
+
+      if (levelBar && levelProgress) {
+        levelBar.innerHTML = "";
+        for (let i = 1; i <= levelProgress.totalLevels; i++) {
+          const unlocked = i <= levelProgress.unlockedMax;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `level-chip${i === levelProgress.currentIndex ? " active" : ""}`;
+          btn.disabled = !unlocked;
+          btn.textContent = unlocked ? `L${i}` : `🔒`;
+          btn.title = unlocked ? `Play Level ${i}` : `Complete Level ${i - 1} to unlock`;
+          btn.addEventListener("click", () => {
+            game.selectLevel(i);
+          });
+          levelBar.appendChild(btn);
+        }
+      }
 
       if (resourceSummary) {
         if (hudEnergy) hudEnergy.textContent = `${resourceSummary.energy}`;

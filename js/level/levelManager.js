@@ -20,6 +20,53 @@ export class LevelManager {
     this.eventBus = eventBus;
     this.currentLevel = null;
     this.environment = null;
+    this.unlockedMax = this._loadUnlockedMax();
+  }
+
+  _loadUnlockedMax() {
+    try {
+      const raw = localStorage.getItem("anchor_seed_unlocked_level");
+      const parsed = raw ? parseInt(raw, 10) : 1;
+      return Math.max(1, Math.min(this.totalLevels, Number.isNaN(parsed) ? 1 : parsed));
+    } catch {
+      return 1;
+    }
+  }
+
+  _saveUnlockedMax() {
+    try {
+      localStorage.setItem("anchor_seed_unlocked_level", String(this.unlockedMax));
+    } catch {
+      // Ignore storage quota/privacy errors
+    }
+  }
+
+  /** Whether a 1-based level index is currently unlocked. */
+  isLevelUnlocked(index) {
+    return index >= 1 && index <= this.unlockedMax;
+  }
+
+  /** Unlock the next level after completing completedIndex. */
+  unlockNextLevel(completedIndex) {
+    if (completedIndex + 1 > this.unlockedMax && completedIndex + 1 <= this.totalLevels) {
+      this.unlockedMax = completedIndex + 1;
+      this._saveUnlockedMax();
+    }
+  }
+
+  /** Load a specific level only if unlocked. */
+  selectLevel(index) {
+    if (!this.isLevelUnlocked(index)) return null;
+    return this.loadLevel(index);
+  }
+
+  /** UI-friendly progress summary across all three levels. */
+  getProgress() {
+    return {
+      currentIndex: this.currentLevel ? this.currentLevel.index : 1,
+      unlockedMax: this.unlockedMax,
+      totalLevels: this.totalLevels,
+    };
   }
 
   /** Total number of configured levels. */
