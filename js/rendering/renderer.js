@@ -1,5 +1,6 @@
 import { CONFIG } from "../core/config.js";
 import { OBJECT_TYPES } from "../entities/worldObject.js";
+import { BackgroundRenderer } from "./backgroundRenderer.js";
 
 /**
  * Canvas 2D Rendering Pipeline.
@@ -15,6 +16,10 @@ export class Renderer {
     this.ctx = canvas.getContext("2d");
     this.logicalWidth = CONFIG.CANVAS_WIDTH;
     this.logicalHeight = CONFIG.CANVAS_HEIGHT;
+    this.background = new BackgroundRenderer(
+      this.logicalWidth,
+      this.logicalHeight
+    );
     this.dpr = 1;
     this.scale = 1;
 
@@ -78,19 +83,18 @@ export class Renderer {
    * @param {import("../world/environment.js").Environment | null} snapshot.environment
    * @param {import("../entities/player.js").Player} snapshot.player
    */
-  render({ environment, player }) {
+  render({ level, environment, player, time = 0 }) {
     const ctx = this.ctx;
     const width = this.logicalWidth;
     const height = this.logicalHeight;
 
-    // 1. Background clear
-    ctx.fillStyle = environment ? environment.background : "#0a0e14";
-    ctx.fillRect(0, 0, width, height);
+    // 1. Layered magical seed library background
+    this.background.draw(ctx, level, time);
 
-    // 2. Reference grid
+    // 2. Subtle reference grid overlay
     const gridColor = environment
       ? environment.gridColor
-      : "rgba(48, 54, 61, 0.35)";
+      : "rgba(48, 54, 61, 0.22)";
     this._drawGrid(ctx, width, height, 48, gridColor);
 
     // 3. World objects (obstacles, anchors, portal)
