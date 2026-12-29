@@ -171,15 +171,79 @@ export class Renderer {
 
   _drawPlayer(ctx, player) {
     ctx.save();
+
+    // Subtle mouse move-target reticle
+    if (player.moveTarget) {
+      ctx.strokeStyle = "rgba(121, 192, 255, 0.55)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(player.moveTarget.x, player.moveTarget.y, 8, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    const cx = player.x + player.size / 2;
+    const cy = player.y + player.size / 2;
+    const dir = player.facing === "left" ? -1 : 1;
+    const isWalking = player.animState === "walk";
+    const bob = isWalking
+      ? Math.abs(Math.sin(player.animPhase)) * -3.5
+      : Math.sin(player.animTime * 2.5) * 1.2;
+    const stride = isWalking ? Math.sin(player.animPhase) * 4 : 0;
+
+    // Ground shadow
+    ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+    ctx.beginPath();
+    ctx.ellipse(cx, player.y + player.size + 1, 12, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.translate(cx, cy + bob);
+
+    // Animated feet
+    ctx.fillStyle = "#1f2937";
+    ctx.fillRect(-7 + stride, 9, 5, 5);
+    ctx.fillRect(2 - stride, 9, 5, 5);
+
+    // Seed-keeper cloak / body
     ctx.fillStyle = player.color;
     ctx.shadowColor = "rgba(88, 166, 255, 0.45)";
-    ctx.shadowBlur = 12;
-    ctx.fillRect(player.x, player.y, player.size, player.size);
-
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.roundRect(-11, -6, 22, 18, 6);
+    ctx.fill();
     ctx.shadowBlur = 0;
+
     ctx.strokeStyle = "#e6edf3";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Hood / head
+    ctx.fillStyle = "#1f6feb";
+    ctx.beginPath();
+    ctx.arc(0, -6, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing eyes facing movement direction
+    ctx.fillStyle = "#fff8dc";
+    ctx.beginPath();
+    ctx.arc(dir * 3.5 - 2, -6, 1.8, 0, Math.PI * 2);
+    ctx.arc(dir * 3.5 + 3, -6, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Bobbing magical leaf sprout on hood
+    const sway = Math.sin(player.animTime * 4) * 2;
+    ctx.strokeStyle = "#3fb950";
     ctx.lineWidth = 2;
-    ctx.strokeRect(player.x, player.y, player.size, player.size);
+    ctx.beginPath();
+    ctx.moveTo(0, -16);
+    ctx.quadraticCurveTo(sway, -22, dir * 5 + sway, -24);
+    ctx.stroke();
+
+    ctx.fillStyle = "#7ee787";
+    ctx.beginPath();
+    ctx.ellipse(dir * 6 + sway, -24, 4, 2.5, dir * -0.4, 0, Math.PI * 2);
+    ctx.fill();
+
     ctx.restore();
   }
 }
