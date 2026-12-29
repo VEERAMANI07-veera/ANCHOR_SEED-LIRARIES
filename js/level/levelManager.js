@@ -139,6 +139,9 @@ export class LevelManager {
     this.currentLevel = {
       index: def.index,
       name: def.name,
+      objective: def.objective || "",
+      soilVolatility: def.soilVolatility ?? 1,
+      anchorCost: def.anchorCost ?? 20,
       seed,
       spawn: { ...def.spawn },
       anchorCount: def.anchorCount,

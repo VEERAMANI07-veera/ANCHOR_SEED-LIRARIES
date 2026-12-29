@@ -171,6 +171,8 @@ export class Game {
     if (level) {
       this.player.reset(level.spawn);
       this.hazardSystem.loadForLevel(level.index, level.seed);
+      this.soilSystem.setVolatility(level.soilVolatility ?? 1.0);
+      this.resources.anchorCost = level.anchorCost ?? 20;
     }
     this.anchorSystem.reset();
     this.seedMatching.reset();

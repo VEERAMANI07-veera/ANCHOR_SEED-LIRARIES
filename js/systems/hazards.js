@@ -6,9 +6,9 @@ import { intersectsAABB, intersectsCircleRect } from "../core/utils.js";
  * Progressive difficulty table across all 3 levels.
  */
 export const LEVEL_DIFFICULTY = Object.freeze({
-  1: { blockers: 1, blockerSpeed: 90, hazards: 1, hazardRadius: 24, restoreTarget: 2 },
-  2: { blockers: 2, blockerSpeed: 135, hazards: 2, hazardRadius: 28, restoreTarget: 3 },
-  3: { blockers: 3, blockerSpeed: 180, hazards: 3, hazardRadius: 32, restoreTarget: 4 },
+  1: { blockers: 0, blockerSpeed: 0, hazards: 0, hazardRadius: 0, restoreTarget: 2 },
+  2: { blockers: 2, blockerSpeed: 135, hazards: 1, hazardRadius: 26, restoreTarget: 3 },
+  3: { blockers: 3, blockerSpeed: 185, hazards: 3, hazardRadius: 32, restoreTarget: 4 },
 });
 
 /**
