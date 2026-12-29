@@ -34,12 +34,26 @@ export class Environment {
     this.speedModifier = speedModifier;
     this.objects = objects;
     this.eventBus = eventBus;
+    this.shiftTime = 0;
+    this.shiftOffset = 0;
+
+    for (const obj of this.objects) {
+      if (obj.baseX === undefined) obj.baseX = obj.x;
+      if (obj.pinned === undefined) obj.pinned = false;
+    }
   }
 
-  /** Advance all active world objects. */
+  /** Advance ambient scene shift and all active unpinned world objects. */
   update(dt) {
+    this.shiftTime += dt;
+    this.shiftOffset = Math.sin(this.shiftTime * 0.9) * 18;
+
     for (const obj of this.objects) {
-      if (obj.active) obj.update(dt);
+      if (!obj.active) continue;
+      if (!obj.pinned && obj.type !== OBJECT_TYPES.PORTAL) {
+        obj.x = obj.baseX + this.shiftOffset;
+      }
+      obj.update(dt);
     }
   }
 

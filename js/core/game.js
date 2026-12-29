@@ -3,6 +3,7 @@ import { EVENTS } from "./eventBus.js";
 import { Player } from "../entities/player.js";
 import { OBJECT_TYPES } from "../entities/worldObject.js";
 import { SEED_TYPE_LIST, SeedLibrary } from "../systems/seedLibrary.js";
+import { AnchorSystem } from "../systems/anchorSystem.js";
 
 const FIXED_STEP = 1 / CONFIG.TARGET_FPS;
 
@@ -37,9 +38,11 @@ export class Game {
     this._fpsFrames = 0;
     this._fpsTimer = 0;
     this._pauseLatch = false;
+    this._anchorLatch = false;
     this._seedKeyLatch = new Set();
 
     this.seedLibrary = new SeedLibrary(this.eventBus);
+    this.anchorSystem = new AnchorSystem(this.eventBus);
 
     this.player = new Player({
       x: CONFIG.CANVAS_WIDTH / 2 - CONFIG.PLAYER.SIZE / 2,
@@ -131,6 +134,7 @@ export class Game {
     if (level) {
       this.player.reset(level.spawn);
     }
+    this.anchorSystem.reset();
   }
 
   _emitHud() {
@@ -164,6 +168,7 @@ export class Game {
       level: this.levels.currentLevel,
       environment: this.levels.environment,
       player: this.player,
+      anchorSystem: this.anchorSystem,
       state: this.state,
       fps: this.fps,
       time: now / 1000,
@@ -194,6 +199,14 @@ export class Game {
       if (this.input.isDown("Enter") || this.input.isDown("Space")) {
         this.play();
       }
+    } else if (this.state === CONFIG.GAME_STATE.PLAYING) {
+      // Anchor pin toggle: Space or E
+      const anchorPressed =
+        this.input.isDown("Space") || this.input.isDown("KeyE");
+      if (anchorPressed && !this._anchorLatch) {
+        this.anchorSystem.toggleNearest(this.player, this.levels.environment);
+      }
+      this._anchorLatch = anchorPressed;
     }
 
     // Seed selection hotkeys: 1-4 select seed type directly
@@ -215,6 +228,7 @@ export class Game {
     if (!environment) return;
 
     environment.update(dt);
+    this.anchorSystem.update(dt);
     this.player.update(
       this.input.getMoveVector(),
       dt,
