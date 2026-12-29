@@ -8,6 +8,7 @@ import { SeedMatchingSystem } from "../systems/seedMatching.js";
 import { SoilSystem } from "../systems/soilSystem.js";
 import { ResourceSystem } from "../systems/resourceSystem.js";
 import { HazardSystem } from "../systems/hazards.js";
+import { AudioSystem } from "../systems/audioSystem.js";
 
 const FIXED_STEP = 1 / CONFIG.TARGET_FPS;
 
@@ -53,6 +54,7 @@ export class Game {
     this.soilSystem = new SoilSystem();
     this.resources = new ResourceSystem(this.eventBus);
     this.hazardSystem = new HazardSystem();
+    this.audio = new AudioSystem();
 
     this.player = new Player({
       x: CONFIG.CANVAS_WIDTH / 2 - CONFIG.PLAYER.SIZE / 2,
@@ -76,19 +78,30 @@ export class Game {
 
     this.eventBus.on(EVENTS.OBJECT_COLLECTED, ({ object }) => {
       if (object.type === OBJECT_TYPES.ANCHOR) {
+        this.audio.playSeedCollect();
         this.resources.addSeed(1);
         this.seedLibrary.collect(object.seedTypeId || SEED_TYPE_LIST[0].id);
         this._emitHud();
       }
     });
 
+    this.eventBus.on(EVENTS.ANCHOR_TOGGLED, ({ pinned }) => {
+      this.audio.playAnchor(pinned);
+    });
+
+    this.eventBus.on(EVENTS.SEED_MATCHED, () => {
+      this.audio.playMatch(true);
+    });
+
     this.eventBus.on(EVENTS.SEED_MISMATCHED, () => {
+      this.audio.playMatch(false);
       this.resources.applyPenalty(this.resources.mismatchPenalty);
       this.player.score = Math.max(0, this.player.score - 5);
       this._emitHud();
     });
 
     this.eventBus.on(EVENTS.PLAYER_DAMAGED, ({ health }) => {
+      this.audio.playDamage();
       if (health <= 0 && this.state === CONFIG.GAME_STATE.PLAYING) {
         this.state = CONFIG.GAME_STATE.GAME_OVER;
         this.eventBus.emit(EVENTS.GAME_STATE_CHANGED, { state: this.state });
@@ -105,6 +118,7 @@ export class Game {
         this.levels.unlockNextLevel(completedIndex);
         this.eventBus.emit(EVENTS.LEVEL_COMPLETED, { index: completedIndex });
         if (completedIndex >= this.levels.totalLevels) {
+          this.audio.playVictory();
           this.state = CONFIG.GAME_STATE.VICTORY;
           this.eventBus.emit(EVENTS.GAME_STATE_CHANGED, { state: this.state });
           this._emitHud();
@@ -151,6 +165,8 @@ export class Game {
       this._resetPlayer();
     }
     this.state = CONFIG.GAME_STATE.PLAYING;
+    this.audio.ensureContext();
+    this.audio.startMusic();
     this.lastTime = performance.now();
     this._accumulator = 0;
     this.eventBus.emit(EVENTS.GAME_STATE_CHANGED, { state: this.state });

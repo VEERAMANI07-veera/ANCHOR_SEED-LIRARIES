@@ -27,6 +27,7 @@ async function bootstrap() {
   const menuSettings = document.getElementById("menu-settings");
   const toggleGrid = document.getElementById("toggle-grid");
   const toggleSound = document.getElementById("toggle-sound");
+  const sliderVolume = document.getElementById("slider-volume");
 
   const hudLevel = document.getElementById("hud-level");
   const hudSeed = document.getElementById("hud-seed");
@@ -243,7 +244,12 @@ async function bootstrap() {
   }
   if (toggleSound) {
     toggleSound.addEventListener("change", () => {
-      game.soundEnabled = toggleSound.checked;
+      game.audio.setMuted(!toggleSound.checked);
+    });
+  }
+  if (sliderVolume) {
+    sliderVolume.addEventListener("input", () => {
+      game.audio.setVolume(Number(sliderVolume.value) / 100);
     });
   }
 
