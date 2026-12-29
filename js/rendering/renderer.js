@@ -83,7 +83,14 @@ export class Renderer {
    * @param {import("../world/environment.js").Environment | null} snapshot.environment
    * @param {import("../entities/player.js").Player} snapshot.player
    */
-  render({ level, environment, player, anchorSystem = null, time = 0 }) {
+  render({
+    level,
+    environment,
+    player,
+    anchorSystem = null,
+    seedMatching = null,
+    time = 0,
+  }) {
     const ctx = this.ctx;
     const width = this.logicalWidth;
     const height = this.logicalHeight;
@@ -96,6 +103,11 @@ export class Renderer {
       ? environment.gridColor
       : "rgba(48, 54, 61, 0.22)";
     this._drawGrid(ctx, width, height, 48, gridColor);
+
+    // 2.5 Soil compatibility plots (Phase 9)
+    if (seedMatching) {
+      this._drawSoilPlots(ctx, seedMatching);
+    }
 
     // 3. World objects (obstacles, anchors, portal)
     if (environment) {
@@ -121,6 +133,11 @@ export class Renderer {
     if (player) {
       this._drawPlayer(ctx, player);
     }
+
+    // 6. Floating seed match/mismatch feedback
+    if (seedMatching) {
+      this._drawMatchFeedback(ctx, seedMatching);
+    }
   }
 
   _drawGrid(ctx, width, height, step, color) {
@@ -137,6 +154,54 @@ export class Renderer {
       ctx.lineTo(width, y + 0.5);
     }
     ctx.stroke();
+    ctx.restore();
+  }
+
+  _drawSoilPlots(ctx, seedMatching) {
+    ctx.save();
+    ctx.font = 'bold 11px "Cascadia Code", Consolas, monospace';
+    ctx.textAlign = "center";
+
+    for (const plot of seedMatching.plots) {
+      const plantedColor = seedMatching.planted.get(plot.id);
+
+      ctx.fillStyle = "rgba(13, 17, 23, 0.55)";
+      ctx.strokeStyle = plot.color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(plot.x, plot.y, plot.width, plot.height, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = plot.color;
+      ctx.fillText(plot.label, plot.x + plot.width / 2, plot.y + 22);
+
+      // Show a small glowing sprout when successfully matched
+      if (plantedColor) {
+        ctx.fillStyle = plantedColor;
+        ctx.beginPath();
+        ctx.arc(plot.x + plot.width / 2, plot.y - 6, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    ctx.restore();
+  }
+
+  _drawMatchFeedback(ctx, seedMatching) {
+    ctx.save();
+    ctx.font = 'bold 13px "Cascadia Code", Consolas, monospace';
+    ctx.textAlign = "center";
+
+    for (const fb of seedMatching.feedbacks) {
+      const alpha = Math.max(0, 1 - fb.life / fb.maxLife);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = "#0d1117";
+      ctx.fillText(fb.text, fb.x + 1, fb.y + 1);
+      ctx.fillStyle = fb.color;
+      ctx.fillText(fb.text, fb.x, fb.y);
+    }
+
     ctx.restore();
   }
 
