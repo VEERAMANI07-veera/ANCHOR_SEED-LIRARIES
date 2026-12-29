@@ -83,7 +83,7 @@ export class Renderer {
    * @param {import("../world/environment.js").Environment | null} snapshot.environment
    * @param {import("../entities/player.js").Player} snapshot.player
    */
-  render({ level, environment, player, time = 0 }) {
+  render({ level, environment, player, anchorSystem = null, time = 0 }) {
     const ctx = this.ctx;
     const width = this.logicalWidth;
     const height = this.logicalHeight;
@@ -112,7 +112,12 @@ export class Renderer {
       }
     }
 
-    // 4. Player entity
+    // 4. Anchor activation ripple effects
+    if (anchorSystem) {
+      this._drawAnchorEffects(ctx, anchorSystem, environment);
+    }
+
+    // 5. Player entity
     if (player) {
       this._drawPlayer(ctx, player);
     }
@@ -152,6 +157,46 @@ export class Renderer {
     ctx.beginPath();
     ctx.ellipse(node.x, node.y, node.radius * 0.36, node.radius * 0.5, -0.3, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
+  }
+
+  _drawAnchorEffects(ctx, anchorSystem, environment) {
+    ctx.save();
+
+    // Pinned indicator halos on fixed objects
+    if (environment) {
+      for (const obj of environment.objects) {
+        if (!obj.active || !obj.pinned) continue;
+        const cx = obj.radius > 0 ? obj.x : obj.x + obj.width / 2;
+        const cy = obj.radius > 0 ? obj.y : obj.y + obj.height / 2;
+        const r = obj.radius > 0 ? obj.radius + 8 : Math.max(obj.width, obj.height) * 0.62;
+
+        ctx.strokeStyle = "#ffd33d";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Small golden pin dot at top
+        ctx.fillStyle = "#ffd33d";
+        ctx.beginPath();
+        ctx.arc(cx, cy - r, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Expanding activation ripples
+    for (const fx of anchorSystem.effects) {
+      ctx.globalAlpha = fx.alpha;
+      ctx.strokeStyle = fx.color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(fx.x, fx.y, fx.radius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
     ctx.restore();
   }
 
