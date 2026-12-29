@@ -4,6 +4,7 @@ import { Player } from "../entities/player.js";
 import { OBJECT_TYPES } from "../entities/worldObject.js";
 import { SEED_TYPE_LIST, SeedLibrary } from "../systems/seedLibrary.js";
 import { AnchorSystem } from "../systems/anchorSystem.js";
+import { SeedMatchingSystem } from "../systems/seedMatching.js";
 
 const FIXED_STEP = 1 / CONFIG.TARGET_FPS;
 
@@ -39,10 +40,12 @@ export class Game {
     this._fpsTimer = 0;
     this._pauseLatch = false;
     this._anchorLatch = false;
+    this._matchLatch = false;
     this._seedKeyLatch = new Set();
 
     this.seedLibrary = new SeedLibrary(this.eventBus);
     this.anchorSystem = new AnchorSystem(this.eventBus);
+    this.seedMatching = new SeedMatchingSystem(this.eventBus);
 
     this.player = new Player({
       x: CONFIG.CANVAS_WIDTH / 2 - CONFIG.PLAYER.SIZE / 2,
@@ -135,6 +138,7 @@ export class Game {
       this.player.reset(level.spawn);
     }
     this.anchorSystem.reset();
+    this.seedMatching.reset();
   }
 
   _emitHud() {
@@ -169,6 +173,7 @@ export class Game {
       environment: this.levels.environment,
       player: this.player,
       anchorSystem: this.anchorSystem,
+      seedMatching: this.seedMatching,
       state: this.state,
       fps: this.fps,
       time: now / 1000,
@@ -207,6 +212,13 @@ export class Game {
         this.anchorSystem.toggleNearest(this.player, this.levels.environment);
       }
       this._anchorLatch = anchorPressed;
+
+      // Seed matching: F attempts to plant/match selected seed in nearest soil plot
+      const matchPressed = this.input.isDown("KeyF");
+      if (matchPressed && !this._matchLatch) {
+        this.seedMatching.tryMatch(this.player, this.seedLibrary.selectedSeed);
+      }
+      this._matchLatch = matchPressed;
     }
 
     // Seed selection hotkeys: 1-4 select seed type directly
@@ -229,6 +241,7 @@ export class Game {
 
     environment.update(dt);
     this.anchorSystem.update(dt);
+    this.seedMatching.update(dt);
     this.player.update(
       this.input.getMoveVector(),
       dt,
