@@ -73,6 +73,47 @@ export class LevelManager {
       );
     }
 
+    // Interactive objects: moveable block, seed container, and toggle switch
+    // (all pinnable with the Anchor mechanic!)
+    const block = new WorldObject({
+      id: `L${def.index}-block-0`,
+      type: OBJECT_TYPES.BLOCK,
+      x: rng.int(220, CONFIG.CANVAS_WIDTH - 280),
+      y: rng.int(160, CONFIG.CANVAS_HEIGHT - 200),
+      width: 40,
+      height: 40,
+      color: "#8b5a2b",
+      solid: true,
+    });
+    block.moveable = true;
+    objects.push(block);
+
+    const container = new WorldObject({
+      id: `L${def.index}-container-0`,
+      type: OBJECT_TYPES.CONTAINER,
+      x: rng.int(180, CONFIG.CANVAS_WIDTH - 240),
+      y: rng.int(140, CONFIG.CANVAS_HEIGHT - 200),
+      width: 38,
+      height: 30,
+      color: "#6e4b2a",
+      solid: false,
+    });
+    container.opened = false;
+    objects.push(container);
+
+    const floorSwitch = new WorldObject({
+      id: `L${def.index}-switch-0`,
+      type: OBJECT_TYPES.SWITCH,
+      x: rng.int(240, CONFIG.CANVAS_WIDTH - 300),
+      y: rng.int(180, CONFIG.CANVAS_HEIGHT - 190),
+      width: 34,
+      height: 20,
+      color: "#484f58",
+      solid: false,
+    });
+    floorSwitch.pressed = false;
+    objects.push(floorSwitch);
+
     // Level exit portal (unlocks once all anchors are collected)
     objects.push(
       new WorldObject({

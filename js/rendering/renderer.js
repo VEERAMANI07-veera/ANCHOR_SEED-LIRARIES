@@ -119,6 +119,12 @@ export class Renderer {
           this._drawAnchor(ctx, obj);
         } else if (obj.type === OBJECT_TYPES.OBSTACLE) {
           this._drawObstacle(ctx, obj);
+        } else if (obj.type === OBJECT_TYPES.BLOCK) {
+          this._drawBlock(ctx, obj);
+        } else if (obj.type === OBJECT_TYPES.CONTAINER) {
+          this._drawContainer(ctx, obj);
+        } else if (obj.type === OBJECT_TYPES.SWITCH) {
+          this._drawSwitch(ctx, obj);
         } else if (obj.type === OBJECT_TYPES.PORTAL) {
           this._drawPortal(ctx, obj, portalUnlocked);
         }
@@ -291,6 +297,60 @@ export class Renderer {
     ctx.lineWidth = 1.5;
     ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
     ctx.strokeRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+    ctx.restore();
+  }
+
+  _drawBlock(ctx, block) {
+    ctx.save();
+    ctx.fillStyle = block.color;
+    ctx.strokeStyle = block.pinned ? "#ffd33d" : "#c69c6d";
+    ctx.lineWidth = 2;
+    ctx.fillRect(block.x, block.y, block.width, block.height);
+    ctx.strokeRect(block.x, block.y, block.width, block.height);
+    // Cross-brace lines indicating moveable crate
+    ctx.beginPath();
+    ctx.moveTo(block.x + 4, block.y + 4);
+    ctx.lineTo(block.x + block.width - 4, block.y + block.height - 4);
+    ctx.moveTo(block.x + block.width - 4, block.y + 4);
+    ctx.lineTo(block.x + 4, block.y + block.height - 4);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  _drawContainer(ctx, container) {
+    ctx.save();
+    ctx.fillStyle = container.opened ? "#3a2a1d" : container.color;
+    ctx.strokeStyle = container.opened ? "#6e7681" : "#d29922";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(container.x, container.y, container.width, container.height, 4);
+    ctx.fill();
+    ctx.stroke();
+    // Lid seam and golden latch
+    ctx.beginPath();
+    ctx.moveTo(container.x, container.y + 10);
+    ctx.lineTo(container.x + container.width, container.y + 10);
+    ctx.stroke();
+    if (!container.opened) {
+      ctx.fillStyle = "#ffd33d";
+      ctx.fillRect(container.x + container.width / 2 - 4, container.y + 7, 8, 6);
+    }
+    ctx.restore();
+  }
+
+  _drawSwitch(ctx, sw) {
+    ctx.save();
+    ctx.fillStyle = "#21262d";
+    ctx.strokeStyle = sw.pressed ? "#3fb950" : "#6e7681";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(sw.x, sw.y, sw.width, sw.height, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = sw.pressed ? "#3fb950" : "#f85149";
+    ctx.beginPath();
+    ctx.arc(sw.x + sw.width / 2, sw.y + sw.height / 2, 5, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 

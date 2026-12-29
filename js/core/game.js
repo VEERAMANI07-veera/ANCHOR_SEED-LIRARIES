@@ -217,14 +217,17 @@ export class Game {
       }
       this._anchorLatch = anchorPressed;
 
-      // Seed matching: F attempts to plant/match selected seed in nearest soil plot
+      // Interact with nearest container/switch OR match seed in nearest soil plot: F
       const matchPressed = this.input.isDown("KeyF");
       if (matchPressed && !this._matchLatch) {
-        this.seedMatching.tryMatch(
-          this.player,
-          this.seedLibrary.selectedSeed,
-          this.soilSystem
-        );
+        const interacted = this._tryInteractWorldObject();
+        if (!interacted) {
+          this.seedMatching.tryMatch(
+            this.player,
+            this.seedLibrary.selectedSeed,
+            this.soilSystem
+          );
+        }
       }
       this._matchLatch = matchPressed;
     }
@@ -241,6 +244,46 @@ export class Game {
         this._seedKeyLatch.delete(code);
       }
     });
+  }
+
+  _tryInteractWorldObject() {
+    const environment = this.levels.environment;
+    if (!environment) return false;
+    const pc = this.player.getCenter();
+
+    for (const obj of environment.objects) {
+      if (!obj.active) continue;
+      if (
+        obj.type !== OBJECT_TYPES.CONTAINER &&
+        obj.type !== OBJECT_TYPES.SWITCH
+      ) {
+        continue;
+      }
+      const ox = obj.x + obj.width / 2;
+      const oy = obj.y + obj.height / 2;
+      if (Math.hypot(pc.x - ox, pc.y - oy) > 64) continue;
+
+      if (obj.type === OBJECT_TYPES.CONTAINER && !obj.opened) {
+        obj.opened = true;
+        this.seedLibrary.collect(this.seedLibrary.selectedSeedId);
+        this.eventBus.emit(EVENTS.OBJECT_INTERACTED, {
+          object: obj,
+          player: this.player,
+        });
+        this._emitHud();
+        return true;
+      }
+
+      if (obj.type === OBJECT_TYPES.SWITCH) {
+        obj.pressed = !obj.pressed;
+        this.eventBus.emit(EVENTS.OBJECT_INTERACTED, {
+          object: obj,
+          player: this.player,
+        });
+        return true;
+      }
+    }
+    return false;
   }
 
   _update(dt) {
