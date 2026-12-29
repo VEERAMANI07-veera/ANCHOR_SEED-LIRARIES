@@ -3,6 +3,7 @@ import { EVENTS } from "../core/eventBus.js";
 import { clamp, intersectsAABB, intersectsCircleRect } from "../core/utils.js";
 import { OBJECT_TYPES } from "../entities/worldObject.js";
 import { SceneTransformSystem } from "../systems/sceneTransform.js";
+import { PhysicsSystem } from "../systems/physics.js";
 
 /**
  * Environment — manages world boundaries, background theme, obstacles,
@@ -36,6 +37,7 @@ export class Environment {
     this.objects = objects;
     this.eventBus = eventBus;
     this.transform = new SceneTransformSystem(this.width, this.height);
+    this.physics = new PhysicsSystem(this.width, this.height);
 
     for (const obj of this.objects) {
       if (obj.baseX === undefined) obj.baseX = obj.x;
@@ -47,6 +49,7 @@ export class Environment {
   /** Advance scene transformation (shift, rotation, repositioning) and objects. */
   update(dt) {
     this.transform.update(this.objects, dt);
+    this.physics.resolveWorldObjects(this.objects);
 
     for (const obj of this.objects) {
       if (obj.active) obj.update(dt);
@@ -54,27 +57,16 @@ export class Environment {
   }
 
   /**
-   * Clamp entity inside world bounds and prevent passing through solid obstacles.
+   * Resolve entity against world bounds and solid obstacles with smooth sliding.
    * @param {import("../entities/player.js").Player} entity
-   * @param {number} prevX
-   * @param {number} prevY
    */
-  resolveEntityPosition(entity, prevX, prevY) {
-    entity.x = clamp(entity.x, 0, this.width - entity.size);
-    entity.y = clamp(entity.y, 0, this.height - entity.size);
-
-    const bounds = entity.getBounds();
-    for (const obj of this.objects) {
-      if (!obj.active || !obj.solid) continue;
-      if (intersectsAABB(bounds, obj.getBounds())) {
-        entity.x = prevX;
-        entity.y = prevY;
-        this.eventBus.emit(EVENTS.ENVIRONMENT_COLLISION, {
-          entity,
-          obstacle: obj,
-        });
-        break;
-      }
+  resolveEntityPosition(entity) {
+    const obstacle = this.physics.resolvePlayerCollisions(entity, this.objects);
+    if (obstacle) {
+      this.eventBus.emit(EVENTS.ENVIRONMENT_COLLISION, {
+        entity,
+        obstacle,
+      });
     }
   }
 
