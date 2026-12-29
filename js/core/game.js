@@ -5,6 +5,7 @@ import { OBJECT_TYPES } from "../entities/worldObject.js";
 import { SEED_TYPE_LIST, SeedLibrary } from "../systems/seedLibrary.js";
 import { AnchorSystem } from "../systems/anchorSystem.js";
 import { SeedMatchingSystem } from "../systems/seedMatching.js";
+import { SoilSystem } from "../systems/soilSystem.js";
 
 const FIXED_STEP = 1 / CONFIG.TARGET_FPS;
 
@@ -46,6 +47,7 @@ export class Game {
     this.seedLibrary = new SeedLibrary(this.eventBus);
     this.anchorSystem = new AnchorSystem(this.eventBus);
     this.seedMatching = new SeedMatchingSystem(this.eventBus);
+    this.soilSystem = new SoilSystem();
 
     this.player = new Player({
       x: CONFIG.CANVAS_WIDTH / 2 - CONFIG.PLAYER.SIZE / 2,
@@ -139,6 +141,7 @@ export class Game {
     }
     this.anchorSystem.reset();
     this.seedMatching.reset();
+    this.soilSystem.reset();
   }
 
   _emitHud() {
@@ -174,6 +177,7 @@ export class Game {
       player: this.player,
       anchorSystem: this.anchorSystem,
       seedMatching: this.seedMatching,
+      soilSystem: this.soilSystem,
       state: this.state,
       fps: this.fps,
       time: now / 1000,
@@ -216,7 +220,11 @@ export class Game {
       // Seed matching: F attempts to plant/match selected seed in nearest soil plot
       const matchPressed = this.input.isDown("KeyF");
       if (matchPressed && !this._matchLatch) {
-        this.seedMatching.tryMatch(this.player, this.seedLibrary.selectedSeed);
+        this.seedMatching.tryMatch(
+          this.player,
+          this.seedLibrary.selectedSeed,
+          this.soilSystem
+        );
       }
       this._matchLatch = matchPressed;
     }
@@ -242,6 +250,7 @@ export class Game {
     environment.update(dt);
     this.anchorSystem.update(dt);
     this.seedMatching.update(dt);
+    this.soilSystem.update(dt);
     this.player.update(
       this.input.getMoveVector(),
       dt,
