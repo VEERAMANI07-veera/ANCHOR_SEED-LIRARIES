@@ -7,6 +7,7 @@ import { AnchorSystem } from "../systems/anchorSystem.js";
 import { SeedMatchingSystem } from "../systems/seedMatching.js";
 import { SoilSystem } from "../systems/soilSystem.js";
 import { ResourceSystem } from "../systems/resourceSystem.js";
+import { HazardSystem } from "../systems/hazards.js";
 
 const FIXED_STEP = 1 / CONFIG.TARGET_FPS;
 
@@ -50,6 +51,7 @@ export class Game {
     this.seedMatching = new SeedMatchingSystem(this.eventBus);
     this.soilSystem = new SoilSystem();
     this.resources = new ResourceSystem(this.eventBus);
+    this.hazardSystem = new HazardSystem();
 
     this.player = new Player({
       x: CONFIG.CANVAS_WIDTH / 2 - CONFIG.PLAYER.SIZE / 2,
@@ -85,6 +87,14 @@ export class Game {
       this._emitHud();
     });
 
+    this.eventBus.on(EVENTS.PLAYER_DAMAGED, ({ health }) => {
+      if (health <= 0 && this.state === CONFIG.GAME_STATE.PLAYING) {
+        this.state = CONFIG.GAME_STATE.GAME_OVER;
+        this.eventBus.emit(EVENTS.GAME_STATE_CHANGED, { state: this.state });
+        this._emitHud();
+      }
+    });
+
     this.eventBus.on(EVENTS.OBJECT_INTERACTED, ({ object }) => {
       if (
         object.type === OBJECT_TYPES.PORTAL &&
@@ -92,6 +102,12 @@ export class Game {
       ) {
         const completedIndex = this.levels.currentLevel.index;
         this.eventBus.emit(EVENTS.LEVEL_COMPLETED, { index: completedIndex });
+        if (completedIndex >= this.levels.totalLevels) {
+          this.state = CONFIG.GAME_STATE.VICTORY;
+          this.eventBus.emit(EVENTS.GAME_STATE_CHANGED, { state: this.state });
+          this._emitHud();
+          return;
+        }
         this.levels.nextLevel();
         this._resetPlayer();
         this._emitHud();
@@ -121,8 +137,15 @@ export class Game {
     this.eventBus.clear();
   }
 
-  /** Transition to PLAYING state. */
+  /** Transition to PLAYING state (restarts cleanly after Victory / Game Over). */
   play() {
+    if (
+      this.state === CONFIG.GAME_STATE.VICTORY ||
+      this.state === CONFIG.GAME_STATE.GAME_OVER
+    ) {
+      this.levels.loadLevel(1);
+      this._resetPlayer();
+    }
     this.state = CONFIG.GAME_STATE.PLAYING;
     this.lastTime = performance.now();
     this._accumulator = 0;
@@ -147,6 +170,7 @@ export class Game {
     const level = this.levels.currentLevel;
     if (level) {
       this.player.reset(level.spawn);
+      this.hazardSystem.loadForLevel(level.index, level.seed);
     }
     this.anchorSystem.reset();
     this.seedMatching.reset();
@@ -189,6 +213,7 @@ export class Game {
       anchorSystem: this.anchorSystem,
       seedMatching: this.seedMatching,
       soilSystem: this.soilSystem,
+      hazardSystem: this.hazardSystem,
       state: this.state,
       fps: this.fps,
       time: now / 1000,
@@ -309,6 +334,7 @@ export class Game {
     this.seedMatching.update(dt);
     this.soilSystem.update(dt);
     this.resources.update(dt);
+    this.hazardSystem.update(dt, this.player);
     this.player.update(
       this.input.getMoveVector(),
       dt,

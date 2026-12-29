@@ -90,6 +90,7 @@ export class Renderer {
     anchorSystem = null,
     seedMatching = null,
     soilSystem = null,
+    hazardSystem = null,
     time = 0,
   }) {
     const ctx = this.ctx;
@@ -129,6 +130,11 @@ export class Renderer {
           this._drawPortal(ctx, obj, portalUnlocked);
         }
       }
+    }
+
+    // 3.5 Moving blockers & environmental hazards (Phase 14)
+    if (hazardSystem) {
+      this._drawHazards(ctx, hazardSystem);
     }
 
     // 4. Anchor activation ripple effects
@@ -247,6 +253,42 @@ export class Renderer {
     ctx.beginPath();
     ctx.ellipse(node.x, node.y, node.radius * 0.36, node.radius * 0.5, -0.3, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
+  }
+
+  _drawHazards(ctx, hazardSystem) {
+    ctx.save();
+
+    // Pulsing spore hazard zones
+    for (const h of hazardSystem.hazards) {
+      const pulse = 1 + Math.sin(hazardSystem.time * 3 + h.phase) * 0.08;
+      ctx.fillStyle = "rgba(248, 81, 73, 0.2)";
+      ctx.strokeStyle = "#f85149";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, h.radius * pulse, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(248, 81, 73, 0.55)";
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, h.radius * 0.35, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Moving patrolling blockers
+    for (const b of hazardSystem.blockers) {
+      ctx.fillStyle = "#21262d";
+      ctx.strokeStyle = b.pinned ? "#ffd33d" : "#d29922";
+      ctx.lineWidth = 2;
+      ctx.fillRect(b.x, b.y, b.width, b.height);
+      ctx.strokeRect(b.x, b.y, b.width, b.height);
+
+      // Warning stripe
+      ctx.fillStyle = b.pinned ? "#ffd33d" : "rgba(248, 81, 73, 0.7)";
+      ctx.fillRect(b.x + 4, b.y + 4, b.width - 8, 5);
+    }
+
     ctx.restore();
   }
 
@@ -440,6 +482,15 @@ export class Renderer {
     ctx.beginPath();
     ctx.ellipse(dir * 6 + sway, -24, 4, 2.5, dir * -0.4, 0, Math.PI * 2);
     ctx.fill();
+
+    // Compact health bar above player when damaged
+    if (player.health < player.maxHealth) {
+      const ratio = Math.max(0, player.health / player.maxHealth);
+      ctx.fillStyle = "rgba(13, 17, 23, 0.75)";
+      ctx.fillRect(-14, -34, 28, 4);
+      ctx.fillStyle = ratio > 0.4 ? "#3fb950" : "#f85149";
+      ctx.fillRect(-14, -34, 28 * ratio, 4);
+    }
 
     ctx.restore();
   }
