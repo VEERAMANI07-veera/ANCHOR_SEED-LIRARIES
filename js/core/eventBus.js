@@ -69,4 +69,6 @@ export const EVENTS = Object.freeze({
   OBJECT_INTERACTED: "object:interacted",
   OBJECT_COLLECTED: "object:collected",
   ENVIRONMENT_COLLISION: "environment:collision",
+  SEED_SELECTED: "seed:selected",
+  SEED_STORED: "seed:stored",
 });

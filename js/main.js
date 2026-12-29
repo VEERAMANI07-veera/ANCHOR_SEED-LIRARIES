@@ -20,6 +20,7 @@ async function bootstrap() {
   const hudSeed = document.getElementById("hud-seed");
   const hudFps = document.getElementById("hud-fps");
   const hudState = document.getElementById("hud-state");
+  const seedBar = document.getElementById("seed-bar");
 
   const eventBus = new EventBus();
   const assets = new AssetManager();
@@ -35,11 +36,27 @@ async function bootstrap() {
     levels,
     assets,
     eventBus,
-    onHudUpdate: (state, fps, levelIndex, seed) => {
+    onHudUpdate: (state, fps, levelIndex, seed, seedSummary) => {
       hudState.textContent = state;
       hudFps.textContent = String(fps);
       hudLevel.textContent = String(levelIndex);
       hudSeed.textContent = seed;
+
+      if (seedBar && seedSummary) {
+        seedBar.innerHTML = "";
+        seedSummary.entries.forEach((entry, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `seed-chip${entry.id === seedSummary.selectedSeedId ? " active" : ""}`;
+          btn.title = `${entry.name} (${entry.rarity}) — Press ${idx + 1}`;
+          btn.innerHTML = `<span class="seed-dot" style="background:${entry.color}"></span><span>${idx + 1}:${entry.count}</span>`;
+          btn.addEventListener("click", () => {
+            game.seedLibrary.selectSeed(entry.id);
+            game._emitHud();
+          });
+          seedBar.appendChild(btn);
+        });
+      }
 
       if (state === CONFIG.GAME_STATE.PLAYING) {
         overlay.classList.remove("visible");
