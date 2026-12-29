@@ -1,17 +1,29 @@
 import { CONFIG } from "../core/config.js";
+import { EVENTS } from "../core/eventBus.js";
 import { createSeededRNG } from "../core/seed.js";
+import { OBJECT_TYPES, WorldObject } from "../entities/worldObject.js";
+import { Environment } from "../world/environment.js";
+import { LEVEL_DEFINITIONS } from "./levels.js";
 
 /**
  * Level Manager
- * Manages level loading, resets, and deterministic anchor-seed layout generation.
+ * Builds Environment + WorldObject graphs for all three levels using the anchor seed.
  */
 export class LevelManager {
   /**
    * @param {string} [baseSeed]
+   * @param {import("../core/eventBus.js").EventBus} [eventBus]
    */
-  constructor(baseSeed = CONFIG.DEFAULT_SEED) {
+  constructor(baseSeed = CONFIG.DEFAULT_SEED, eventBus = null) {
     this.baseSeed = baseSeed;
+    this.eventBus = eventBus;
     this.currentLevel = null;
+    this.environment = null;
+  }
+
+  /** Total number of configured levels. */
+  get totalLevels() {
+    return LEVEL_DEFINITIONS.length;
   }
 
   /**
@@ -19,33 +31,94 @@ export class LevelManager {
    * @param {number} index
    */
   loadLevel(index = 1) {
-    const seed = `${this.baseSeed}-L${index}`;
+    const def =
+      LEVEL_DEFINITIONS.find((lvl) => lvl.index === index) ||
+      LEVEL_DEFINITIONS[0];
+
+    const seed = `${this.baseSeed}-L${def.index}`;
     const rng = createSeededRNG(seed);
+    const objects = [];
+    const margin = 96;
 
-    const nodeCount = 6 + index * 2;
-    const margin = 64;
-    const nodes = [];
+    // Seeded anchor collectibles
+    for (let i = 0; i < def.anchorCount; i++) {
+      objects.push(
+        new WorldObject({
+          id: `L${def.index}-anchor-${i}`,
+          type: OBJECT_TYPES.ANCHOR,
+          x: rng.int(margin, CONFIG.CANVAS_WIDTH - margin),
+          y: rng.int(margin, CONFIG.CANVAS_HEIGHT - margin),
+          radius: rng.int(12, 18),
+          color: "#58a6ff",
+          solid: false,
+        })
+      );
+    }
 
-    for (let i = 0; i < nodeCount; i++) {
-      nodes.push({
-        id: `node-${i}`,
-        x: rng.int(margin, CONFIG.CANVAS_WIDTH - margin),
-        y: rng.int(margin, CONFIG.CANVAS_HEIGHT - margin),
-        radius: rng.int(10, 22),
+    // Seeded solid obstacles
+    for (let i = 0; i < def.obstacleCount; i++) {
+      objects.push(
+        new WorldObject({
+          id: `L${def.index}-obstacle-${i}`,
+          type: OBJECT_TYPES.OBSTACLE,
+          x: rng.int(150, CONFIG.CANVAS_WIDTH - 220),
+          y: rng.int(80, CONFIG.CANVAS_HEIGHT - 140),
+          width: rng.int(44, 96),
+          height: rng.int(28, 64),
+          color: "#30363d",
+          solid: true,
+        })
+      );
+    }
+
+    // Level exit portal (unlocks once all anchors are collected)
+    objects.push(
+      new WorldObject({
+        id: `L${def.index}-portal`,
+        type: OBJECT_TYPES.PORTAL,
+        x: def.portal.x,
+        y: def.portal.y,
+        width: def.portal.width,
+        height: def.portal.height,
+        color: "#3fb950",
+        solid: false,
+      })
+    );
+
+    this.environment = new Environment({
+      background: def.background,
+      gridColor: def.gridColor,
+      speedModifier: def.speedModifier,
+      objects,
+      eventBus: this.eventBus,
+    });
+
+    this.currentLevel = {
+      index: def.index,
+      name: def.name,
+      seed,
+      spawn: { ...def.spawn },
+      anchorCount: def.anchorCount,
+    };
+
+    if (this.eventBus) {
+      this.eventBus.emit(EVENTS.LEVEL_LOADED, {
+        index: def.index,
+        name: def.name,
+        seed,
       });
     }
 
-    this.currentLevel = {
-      index,
-      seed,
-      spawn: {
-        x: CONFIG.CANVAS_WIDTH / 2 - CONFIG.PLAYER.SIZE / 2,
-        y: CONFIG.CANVAS_HEIGHT / 2 - CONFIG.PLAYER.SIZE / 2,
-      },
-      nodes,
-    };
-
     return this.currentLevel;
+  }
+
+  /** Advance to the next level, wrapping back to Level 1 after Level 3. */
+  nextLevel() {
+    const nextIdx =
+      this.currentLevel && this.currentLevel.index < this.totalLevels
+        ? this.currentLevel.index + 1
+        : 1;
+    return this.loadLevel(nextIdx);
   }
 
   /** Reload the current level from its anchor seed. */

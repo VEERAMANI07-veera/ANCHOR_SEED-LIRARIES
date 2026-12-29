@@ -1,8 +1,9 @@
 import { CONFIG } from "../core/config.js";
+import { OBJECT_TYPES } from "../entities/worldObject.js";
 
 /**
  * Canvas 2D Rendering Pipeline.
- * Responsible strictly for drawing the current game snapshot.
+ * Stateless consumer that draws the current game snapshot.
  */
 export class Renderer {
   /**
@@ -19,24 +20,36 @@ export class Renderer {
    * Render one frame.
    * @param {object} snapshot
    * @param {object | null} snapshot.level
-   * @param {object} snapshot.player
-   * @param {string} snapshot.state
-   * @param {number} snapshot.fps
+   * @param {import("../world/environment.js").Environment | null} snapshot.environment
+   * @param {import("../entities/player.js").Player} snapshot.player
    */
-  render({ level, player }) {
+  render({ environment, player }) {
     const ctx = this.ctx;
     const { width, height } = this.canvas;
 
     // 1. Background clear
-    ctx.fillStyle = "#0a0e14";
+    ctx.fillStyle = environment ? environment.background : "#0a0e14";
     ctx.fillRect(0, 0, width, height);
 
-    // 2. Subtle reference grid
-    this._drawGrid(ctx, width, height, 48);
+    // 2. Reference grid
+    const gridColor = environment
+      ? environment.gridColor
+      : "rgba(48, 54, 61, 0.35)";
+    this._drawGrid(ctx, width, height, 48, gridColor);
 
-    // 3. Seeded level anchor nodes (Phase 1 placeholder geometry)
-    if (level && Array.isArray(level.nodes)) {
-      this._drawLevelNodes(ctx, level.nodes);
+    // 3. World objects (obstacles, anchors, portal)
+    if (environment) {
+      const portalUnlocked = environment.getRemainingAnchors() === 0;
+      for (const obj of environment.objects) {
+        if (!obj.active) continue;
+        if (obj.type === OBJECT_TYPES.ANCHOR) {
+          this._drawAnchor(ctx, obj);
+        } else if (obj.type === OBJECT_TYPES.OBSTACLE) {
+          this._drawObstacle(ctx, obj);
+        } else if (obj.type === OBJECT_TYPES.PORTAL) {
+          this._drawPortal(ctx, obj, portalUnlocked);
+        }
+      }
     }
 
     // 4. Player entity
@@ -45,9 +58,9 @@ export class Renderer {
     }
   }
 
-  _drawGrid(ctx, width, height, step) {
+  _drawGrid(ctx, width, height, step, color) {
     ctx.save();
-    ctx.strokeStyle = "rgba(48, 54, 61, 0.35)";
+    ctx.strokeStyle = color;
     ctx.lineWidth = 1;
     ctx.beginPath();
     for (let x = 0; x <= width; x += step) {
@@ -62,17 +75,37 @@ export class Renderer {
     ctx.restore();
   }
 
-  _drawLevelNodes(ctx, nodes) {
+  _drawAnchor(ctx, node) {
     ctx.save();
-    for (const node of nodes) {
-      ctx.fillStyle = "rgba(88, 166, 255, 0.16)";
-      ctx.strokeStyle = "rgba(88, 166, 255, 0.55)";
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
+    ctx.fillStyle = "rgba(88, 166, 255, 0.22)";
+    ctx.strokeStyle = node.color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  _drawObstacle(ctx, obstacle) {
+    ctx.save();
+    ctx.fillStyle = obstacle.color;
+    ctx.strokeStyle = "#484f58";
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+    ctx.strokeRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+    ctx.restore();
+  }
+
+  _drawPortal(ctx, portal, unlocked) {
+    ctx.save();
+    ctx.fillStyle = unlocked
+      ? "rgba(63, 185, 80, 0.35)"
+      : "rgba(139, 148, 158, 0.15)";
+    ctx.strokeStyle = unlocked ? portal.color : "#6e7681";
+    ctx.lineWidth = 2;
+    ctx.fillRect(portal.x, portal.y, portal.width, portal.height);
+    ctx.strokeRect(portal.x, portal.y, portal.width, portal.height);
     ctx.restore();
   }
 

@@ -1,8 +1,11 @@
 import { CONFIG } from "./config.js";
+import { EVENTS } from "./eventBus.js";
+import { Player } from "../entities/player.js";
+import { OBJECT_TYPES } from "../entities/worldObject.js";
 
 /**
  * Core Game Loop & Simulation Controller.
- * Keeps game logic completely decoupled from rendering and input hardware.
+ * Coordinates Player, Environment, LevelManager, Renderer, and EventBus.
  */
 export class Game {
   /**
@@ -11,13 +14,15 @@ export class Game {
    * @param {import("../input/input.js").InputManager} deps.input
    * @param {import("../level/levelManager.js").LevelManager} deps.levels
    * @param {import("../assets/assetManager.js").AssetManager} deps.assets
+   * @param {import("./eventBus.js").EventBus} deps.eventBus
    * @param {(state: string, fps: number, levelIndex: number, seed: string) => void} [deps.onHudUpdate]
    */
-  constructor({ renderer, input, levels, assets, onHudUpdate }) {
+  constructor({ renderer, input, levels, assets, eventBus, onHudUpdate }) {
     this.renderer = renderer;
     this.input = input;
     this.levels = levels;
     this.assets = assets;
+    this.eventBus = eventBus;
     this.onHudUpdate = onHudUpdate || (() => {});
 
     this.state = CONFIG.GAME_STATE.MENU;
@@ -28,15 +33,29 @@ export class Game {
     this._fpsTimer = 0;
     this._pauseLatch = false;
 
-    this.player = {
+    this.player = new Player({
       x: CONFIG.CANVAS_WIDTH / 2 - CONFIG.PLAYER.SIZE / 2,
       y: CONFIG.CANVAS_HEIGHT / 2 - CONFIG.PLAYER.SIZE / 2,
-      size: CONFIG.PLAYER.SIZE,
-      speed: CONFIG.PLAYER.SPEED,
-      color: CONFIG.PLAYER.COLOR,
-    };
+      eventBus: this.eventBus,
+    });
 
+    this._bindEvents();
     this._loop = this._loop.bind(this);
+  }
+
+  _bindEvents() {
+    this.eventBus.on(EVENTS.OBJECT_INTERACTED, ({ object }) => {
+      if (
+        object.type === OBJECT_TYPES.PORTAL &&
+        this.levels.environment.getRemainingAnchors() === 0
+      ) {
+        const completedIndex = this.levels.currentLevel.index;
+        this.eventBus.emit(EVENTS.LEVEL_COMPLETED, { index: completedIndex });
+        this.levels.nextLevel();
+        this._resetPlayer();
+        this._emitHud();
+      }
+    });
   }
 
   /** Load initial level and start the animation loop. */
@@ -55,11 +74,13 @@ export class Game {
       this.rafId = null;
     }
     this.input.destroy();
+    this.eventBus.clear();
   }
 
   /** Transition to PLAYING state. */
   play() {
     this.state = CONFIG.GAME_STATE.PLAYING;
+    this.eventBus.emit(EVENTS.GAME_STATE_CHANGED, { state: this.state });
     this._emitHud();
   }
 
@@ -70,13 +91,15 @@ export class Game {
     } else if (this.state === CONFIG.GAME_STATE.PAUSED) {
       this.state = CONFIG.GAME_STATE.PLAYING;
     }
+    this.eventBus.emit(EVENTS.GAME_STATE_CHANGED, { state: this.state });
     this._emitHud();
   }
 
   _resetPlayer() {
     const level = this.levels.currentLevel;
-    this.player.x = level ? level.spawn.x : CONFIG.CANVAS_WIDTH / 2;
-    this.player.y = level ? level.spawn.y : CONFIG.CANVAS_HEIGHT / 2;
+    if (level) {
+      this.player.reset(level.spawn);
+    }
   }
 
   _emitHud() {
@@ -103,6 +126,7 @@ export class Game {
 
     this.renderer.render({
       level: this.levels.currentLevel,
+      environment: this.levels.environment,
       player: this.player,
       state: this.state,
       fps: this.fps,
@@ -137,14 +161,11 @@ export class Game {
   }
 
   _update(dt) {
-    const { x: dx, y: dy } = this.input.getMoveVector();
-    this.player.x += dx * this.player.speed * dt;
-    this.player.y += dy * this.player.speed * dt;
+    const environment = this.levels.environment;
+    if (!environment) return;
 
-    // Keep player inside canvas bounds
-    const maxX = CONFIG.CANVAS_WIDTH - this.player.size;
-    const maxY = CONFIG.CANVAS_HEIGHT - this.player.size;
-    this.player.x = Math.max(0, Math.min(maxX, this.player.x));
-    this.player.y = Math.max(0, Math.min(maxY, this.player.y));
+    environment.update(dt);
+    this.player.update(this.input.getMoveVector(), dt, environment);
+    environment.checkInteractions(this.player);
   }
 }
