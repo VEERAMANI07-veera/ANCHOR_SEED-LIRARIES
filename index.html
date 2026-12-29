@@ -27,6 +27,14 @@
         <span id="hud-state" class="hud-value">INIT</span>
       </div>
       <div class="hud-group">
+        <span class="hud-label">SCORE</span>
+        <span id="hud-score" class="hud-value">0</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">TIME</span>
+        <span id="hud-timer" class="hud-value">00:00</span>
+      </div>
+      <div class="hud-group">
         <span class="hud-label">ENERGY</span>
         <span id="hud-energy" class="hud-value">100</span>
       </div>
@@ -45,8 +53,9 @@
       <div id="overlay" class="overlay visible" role="dialog" aria-live="polite">
         <div class="overlay-card">
           <h1 id="overlay-title">ANCHOR SEED</h1>
-          <p id="overlay-subtitle">Phase 1 Project Initialized</p>
-          <p class="overlay-hint">Press <strong>Enter</strong> or <strong>Space</strong> to Start &bull; <strong>WASD / Arrows</strong> to Move &bull; <strong>P</strong> to Pause</p>
+          <p id="overlay-subtitle">Collect all seeds &amp; restore the 3 levels</p>
+          <div id="overlay-stats" class="overlay-stats hidden" aria-label="Results Summary"></div>
+          <p class="overlay-hint">Press <strong>Enter</strong> to Start &bull; <strong>WASD / Click</strong> to Move &bull; <strong>Space / E</strong> Pin &bull; <strong>F</strong> Interact / Match &bull; <strong>P</strong> Pause</p>
           <button id="btn-start" type="button">Start Game</button>
         </div>
       </div>

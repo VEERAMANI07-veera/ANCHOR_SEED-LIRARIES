@@ -20,8 +20,11 @@ async function bootstrap() {
   const hudSeed = document.getElementById("hud-seed");
   const hudFps = document.getElementById("hud-fps");
   const hudState = document.getElementById("hud-state");
+  const hudScore = document.getElementById("hud-score");
+  const hudTimer = document.getElementById("hud-timer");
   const hudEnergy = document.getElementById("hud-energy");
   const hudCap = document.getElementById("hud-cap");
+  const overlayStats = document.getElementById("overlay-stats");
   const levelBar = document.getElementById("level-bar");
   const seedBar = document.getElementById("seed-bar");
 
@@ -46,12 +49,23 @@ async function bootstrap() {
       seed,
       seedSummary,
       resourceSummary,
-      levelProgress
+      levelProgress,
+      metrics
     ) => {
       hudState.textContent = state;
       hudFps.textContent = String(fps);
       hudLevel.textContent = String(levelIndex);
       hudSeed.textContent = seed;
+
+      if (metrics) {
+        if (hudScore) hudScore.textContent = String(metrics.score);
+        if (hudTimer) {
+          const secs = Math.floor(metrics.elapsedTime);
+          const mm = String(Math.floor(secs / 60)).padStart(2, "0");
+          const ss = String(secs % 60).padStart(2, "0");
+          hudTimer.textContent = `${mm}:${ss}`;
+        }
+      }
 
       if (levelBar && levelProgress) {
         levelBar.innerHTML = "";
@@ -91,6 +105,29 @@ async function bootstrap() {
           });
           seedBar.appendChild(btn);
         });
+      }
+
+      const isResults =
+        state === CONFIG.GAME_STATE.VICTORY ||
+        state === CONFIG.GAME_STATE.GAME_OVER;
+
+      if (overlayStats) {
+        if (isResults && metrics && resourceSummary) {
+          const secs = Math.floor(metrics.elapsedTime);
+          const mm = String(Math.floor(secs / 60)).padStart(2, "0");
+          const ss = String(secs % 60).padStart(2, "0");
+          overlayStats.innerHTML = `
+            <div class="stat-box"><span class="stat-label">SCORE</span><span class="stat-value">${metrics.score}</span></div>
+            <div class="stat-box"><span class="stat-label">TIME</span><span class="stat-value">${mm}:${ss}</span></div>
+            <div class="stat-box"><span class="stat-label">SEEDS</span><span class="stat-value">${resourceSummary.seedsHeld}/${resourceSummary.seedCapacity}</span></div>
+            <div class="stat-box"><span class="stat-label">ENERGY USED</span><span class="stat-value">${resourceSummary.energyUsed}</span></div>
+            <div class="stat-box"><span class="stat-label">MATCHES</span><span class="stat-value">${metrics.matches}</span></div>
+            <div class="stat-box"><span class="stat-label">PROGRESS</span><span class="stat-value">${levelProgress ? levelProgress.unlockedMax : 1}/3</span></div>
+          `;
+          overlayStats.classList.remove("hidden");
+        } else {
+          overlayStats.classList.add("hidden");
+        }
       }
 
       if (state === CONFIG.GAME_STATE.PLAYING) {

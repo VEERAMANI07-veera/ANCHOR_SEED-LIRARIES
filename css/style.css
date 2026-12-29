@@ -224,3 +224,37 @@ body {
 #btn-start:active {
   transform: scale(0.97);
 }
+
+/* Results Dashboard Stats Grid */
+.overlay-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(120px, 1fr));
+  gap: 10px;
+  margin: 16px 0 20px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.overlay-stats.hidden {
+  display: none;
+}
+
+.stat-box {
+  padding: 8px 12px;
+  background: rgba(13, 17, 23, 0.75);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+}
+
+.stat-label {
+  display: block;
+  color: var(--text-muted);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+
+.stat-value {
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 600;
+}

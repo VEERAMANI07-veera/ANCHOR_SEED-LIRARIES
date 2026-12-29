@@ -41,6 +41,7 @@ export class Game {
     this.fps = CONFIG.TARGET_FPS;
     this._fpsFrames = 0;
     this._fpsTimer = 0;
+    this.elapsedTime = 0;
     this._pauseLatch = false;
     this._anchorLatch = false;
     this._matchLatch = false;
@@ -144,6 +145,8 @@ export class Game {
       this.state === CONFIG.GAME_STATE.VICTORY ||
       this.state === CONFIG.GAME_STATE.GAME_OVER
     ) {
+      this.elapsedTime = 0;
+      this.player.score = 0;
       this.levels.loadLevel(1);
       this._resetPlayer();
     }
@@ -199,7 +202,13 @@ export class Game {
       level ? level.seed : CONFIG.DEFAULT_SEED,
       this.seedLibrary.getSummary(),
       this.resources.getSummary(),
-      this.levels.getProgress()
+      this.levels.getProgress(),
+      {
+        score: this.player.score,
+        elapsedTime: this.elapsedTime,
+        matches: this.seedMatching.matches,
+        mismatches: this.seedMatching.mismatches,
+      }
     );
   }
 
@@ -212,6 +221,7 @@ export class Game {
     this._handleGlobalInput();
 
     if (this.state === CONFIG.GAME_STATE.PLAYING) {
+      this.elapsedTime += frameDt;
       this._accumulator += frameDt;
       while (this._accumulator >= FIXED_STEP) {
         this._update(FIXED_STEP);
